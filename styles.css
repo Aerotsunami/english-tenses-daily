@@ -329,6 +329,18 @@ h3 { margin-bottom: 8px; font-size: 16px; letter-spacing: -.02em; }
 .quantity-contrast strong, .quantity-contrast span { display: block; line-height: 1.5; }
 .quantity-contrast span { margin-top: 6px; color: var(--muted); }
 .quantity-explanation { display: block; }
+.place-rule-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; margin: 22px 0; }
+.place-rule-card { padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: #eff6f2; }
+.place-rule-card > span { color: var(--forest); font-size: 13px; font-weight: 900; }
+.place-rule-card h2 { margin: 7px 0 9px; color: var(--forest); font-size: 21px; }
+.place-rule-card p { color: var(--muted); line-height: 1.5; }
+.place-rule-card div { display: flex; flex-wrap: wrap; gap: 7px; }
+.place-rule-card div b { padding: 7px 9px; border-radius: 9px; background: #fff; font-size: 13px; }
+.place-contrast { display: grid; gap: 10px; margin: 16px 0 22px; }
+.place-contrast section { display: grid; grid-template-columns: minmax(180px, .8fr) 1.2fr; gap: 8px 16px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; }
+.place-contrast strong { color: var(--forest); }
+.place-contrast span { color: var(--muted); line-height: 1.45; }
+.place-explanation { display: block; }
 .reported-mode { background: #e5f3ed; color: var(--forest); }
 .reported-context { color: var(--muted); line-height: 1.5; font-size: 15px; }
 .reported-result { display: block; margin-top: 14px; font-size: .78em; line-height: 1.35; }
@@ -397,6 +409,8 @@ h3 { margin-bottom: 8px; font-size: 16px; letter-spacing: -.02em; }
   .phrase-card div span { text-align: left; }
   .article-rule-grid { grid-template-columns: 1fr; }
   .quantity-rule-grid, .quantity-contrast { grid-template-columns: 1fr; }
+  .place-rule-grid { grid-template-columns: 1fr; }
+  .place-contrast section { grid-template-columns: 1fr; gap: 5px; }
   .aux-rule-grid { grid-template-columns: 1fr; }
   .aux-chain-list div { grid-template-columns: 1fr; gap: 6px; }
   .modal-structure-grid, .modal-contrast { grid-template-columns: 1fr; }
@@ -406,4 +420,3 @@ h3 { margin-bottom: 8px; font-size: 16px; letter-spacing: -.02em; }
   .irregular-grid div:nth-last-child(-n + 4) { border-bottom: 1px solid var(--line); }
   .irregular-grid div:nth-last-child(-n + 2) { border-bottom: 0; }
 }
-

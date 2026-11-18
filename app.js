@@ -4418,6 +4418,7 @@ document.addEventListener("click", (event) => {
   if (action === "start-phrases") startPhraseSession();
   if (action === "start-articles") startArticleSession();
   if (action === "start-quantity") startQuantitySession();
+  if (action === "start-place-prepositions") startPlacePrepositionSession();
   if (action === "start-auxiliaries") startAuxiliarySession();
   if (action === "focus-tense") startFocusSession(key);
   if (action === "identify-tense") startIdentifyForTense(key);
@@ -4427,6 +4428,7 @@ document.addEventListener("click", (event) => {
   if (action === "open-phrases") renderPhraseGuide();
   if (action === "open-articles") renderArticleGuide();
   if (action === "open-quantity") renderQuantityGuide();
+  if (action === "open-place-prepositions") renderPlacePrepositionGuide();
   if (action === "open-auxiliaries") renderAuxiliaryGuide();
   if (action === "answer") answerQuestion(Number(index));
   if (action === "next") nextQuestion();
@@ -4447,6 +4449,7 @@ function defaultState() {
       speechPatterns: { total: 0, correct: 0 },
       articles: { total: 0, correct: 0 },
       quantity: { total: 0, correct: 0 },
+      placePrepositions: { total: 0, correct: 0 },
       auxiliaries: { total: 0, correct: 0 },
       reportedSpeech: { total: 0, correct: 0 },
     },
@@ -4529,6 +4532,8 @@ function renderDashboard() {
   const articleStatText = articleStat.total ? `${accuracy(articleStat)}% · ${articleStat.total} ответов` : "Ещё не тренировались";
   const quantityStat = state.grammarStats.quantity;
   const quantityStatText = quantityStat.total ? `${accuracy(quantityStat)}% · ${quantityStat.total} ответов` : "Ещё не тренировались";
+  const placeStat = state.grammarStats.placePrepositions;
+  const placeStatText = placeStat.total ? `${accuracy(placeStat)}% · ${placeStat.total} ответов` : "Ещё не тренировались";
   const auxiliaryStat = state.grammarStats.auxiliaries;
   const auxiliaryStatText = auxiliaryStat.total ? `${accuracy(auxiliaryStat)}% · ${auxiliaryStat.total} ответов` : "Ещё не тренировались";
   const reportedStat = state.grammarStats.reportedSpeech;
@@ -4592,10 +4597,11 @@ function renderDashboard() {
         </article>
         <article class="mode-card mode-yellow">
           <span class="mode-kicker">Существительные</span>
-          <h3>Артикли и количество</h3>
-          <p>A/an/the/Ø, much/many, few/little, enough и any/no.</p>
+          <h3>Артикли, количество и место</h3>
+          <p>A/an/the/Ø, выражения количества и предлоги места.</p>
           <div class="mode-card-subsection"><strong>Артикли · ${ARTICLE_ITEMS.length} примеров</strong><div class="mode-card-meta">${articleStatText}</div><div class="mode-card-actions"><button class="secondary-button" type="button" data-action="open-articles">Правила</button><button class="primary-button" type="button" data-action="start-articles">12 заданий</button></div></div>
           <div class="mode-card-subsection"><strong>Количество · ${QUANTITY_ITEMS.length} примеров</strong><div class="mode-card-meta">${quantityStatText}</div><div class="mode-card-actions"><button class="secondary-button" type="button" data-action="open-quantity">Правила</button><button class="primary-button" type="button" data-action="start-quantity">12 заданий</button></div></div>
+          <div class="mode-card-subsection"><strong>Предлоги места · ${PLACE_PREPOSITION_ITEMS.length} примеров</strong><div class="mode-card-meta">${placeStatText}</div><div class="mode-card-actions"><button class="secondary-button" type="button" data-action="open-place-prepositions">Правила</button><button class="primary-button" type="button" data-action="start-place-prepositions">12 заданий</button></div></div>
         </article>
 
         <article class="mode-card mode-green">
@@ -5308,6 +5314,7 @@ function renderQuiz() {
   const isPhraseTense = question.type === "phrase-tense";
   const isArticle = question.type === "article";
   const isQuantity = question.type === "quantity";
+  const isPlacePreposition = question.type === "place-preposition";
   const isAuxiliary = question.type === "auxiliary";
   const isModalBuild = question.type === "modal-build";
   const isReported = question.type === "reported" || question.type === "reported-rule";
@@ -5323,6 +5330,8 @@ function renderQuiz() {
         ? "Выбери оборот в форме, подходящей контексту"
         : isPhraseTense
           ? "Определи время готового предложения"
+          : isPlacePreposition
+            ? question.task
           : isQuantity
             ? "Выбери выражение количества"
           : isArticle
@@ -5342,6 +5351,8 @@ function renderQuiz() {
         ? "-ed / -ing adjectives"
         : isPhrase || isPhraseTense
         ? "Речевые обороты"
+        : isPlacePreposition
+          ? "Prepositions of place"
         : isQuantity
           ? "Quantifiers"
         : isArticle
@@ -5349,7 +5360,7 @@ function renderQuiz() {
           : isAuxiliary || isModalBuild
             ? "Auxiliary & modal verbs"
             : question.tense.name;
-  const modeClass = isReported ? "reported-mode" : isIdentify ? "identify-mode" : isGerund || isAdjectiveEnding ? "grammar-mode" : isPhrase || isPhraseTense ? "phrase-mode" : isArticle || isQuantity ? "article-mode" : isAuxiliary || isModalBuild ? "auxiliary-mode" : "";
+  const modeClass = isReported ? "reported-mode" : isIdentify ? "identify-mode" : isGerund || isAdjectiveEnding ? "grammar-mode" : isPhrase || isPhraseTense ? "phrase-mode" : isArticle || isQuantity || isPlacePreposition ? "article-mode" : isAuxiliary || isModalBuild ? "auxiliary-mode" : "";
   const answerButtons = question.answers.map((answer, index) => {
     let stateClass = "";
     if (session.answered && index === question.correct) stateClass = "correct";
@@ -5453,6 +5464,12 @@ function renderResult() {
       : score >= 55
         ? "Хорошая база. Сначала определяй время и смысл: способность вообще, конкретный результат, трудный успех, совет, обязанность или запрет."
         : "Вернись к памятке и повтори формулы: modal + V, have to + V, be able to + V и manage to + V. Затем пройди ещё один смешанный подход."
+    : session.type === "place-prepositions"
+    ? score >= 85
+      ? "Ты различаешь нахождение внутри, в конкретной точке, недалеко и прямо рядом."
+      : score >= 55
+        ? "Перед ответом уточни, что важно в ситуации: границы места, точка встречи или расстояние до ориентира."
+        : "Повтори примеры с in, at, near / close to и next to в памятке."
     : session.type === "quantity"
     ? score >= 85
       ? "Отлично: ты уверенно различаешь исчисляемые и неисчисляемые слова, количество и достаточность."

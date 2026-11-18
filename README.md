@@ -18,6 +18,7 @@
 - памятка по backshift, модальным глаголам, said/told, местоимениям и словам времени/места; исключения для актуальных фактов и must в значении вывода;
 - тема Articles: 60 примеров, памятка и практика `a / an / the / без артикля`;
 - тема Quantifiers: 40 примеров, памятка и отдельная практика `a lot of / much / many`, `(a) few / (a) little`, `less / fewer`, `too / enough` и `any / no`;
+- тема Prepositions of place: 60 контекстных примеров и тренировки по 12 заданий на `in / at` и `near / close to / next to`;
 - тема Auxiliary & modal verbs: 196 примеров по `have/has/had`, `do/does/did`, формам `be`, `must`, `should`, `have to`, `can`, `could`, `be able to` и `managed to`;
 - упражнения на построение целого предложения: утверждения, отрицания, вопросы, отличие `mustn’t` от `don’t have to`, выбор `can / could / be able to` по времени, просьбы и разрешение, косвенную речь, положительный и отрицательный результат, полную цепочку `be / been / being able to`, а также трудный успех с `managed to`;
 - смешанная ежедневная практика: подстановка формы и определение времени по контексту;
@@ -40,4 +41,3 @@
 ## Технологии
 
 Статический HTML/CSS/JavaScript, manifest и service worker. Публикуется через GitHub Pages.
-

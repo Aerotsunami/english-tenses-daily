@@ -9,7 +9,7 @@ function boot() {
   const store = new Map();
   const document = { addEventListener() {}, querySelector(selector) { if (!nodes.has(selector)) nodes.set(selector, { innerHTML: '', classList: { add() {}, remove() {} } }); return nodes.get(selector); } };
   const context = vm.createContext({ document, localStorage: { getItem: key => store.get(key) || null, setItem: (key, value) => store.set(key, value), removeItem: key => store.delete(key) }, window: { scrollTo() {}, addEventListener() {} }, navigator: {}, location: { protocol: 'https:' }, Date, Math, console, setTimeout() {}, confirm() { return false; } });
-  for (const file of ['reported-speech.js', 'quantity.js', 'app.js']) vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, { filename: file });
+  for (const file of ['reported-speech.js', 'quantity.js', 'prepositions.js', 'app.js']) vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, { filename: file });
   return { context, nodes, run: code => vm.runInContext(code, context) };
 }
 
@@ -42,4 +42,3 @@ app.run('startQuantitySession()');
 for (let i = 0; i < 12; i += 1) { app.run('answerQuestion(session.questions[session.index].correct)'); app.run('nextQuestion()'); }
 assert.deepEqual(json('state.grammarStats.quantity'), { total: 12, correct: 12 });
 console.log('PASS: 40 quantity examples, 200 balanced sessions, answer mappings, guide and progress.');
-
