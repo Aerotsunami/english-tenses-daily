@@ -4414,6 +4414,8 @@ document.addEventListener("click", (event) => {
   if (action === "start-identify") startIdentifySession();
   if (action === "start-reported") startReportedSession();
   if (action === "open-reported") renderReportedGuide();
+  if (action === "start-narrative") startNarrativeSession();
+  if (action === "open-narrative") renderNarrativeGuide();
   if (action === "start-gerund") startGerundSession();
   if (action === "start-phrases") startPhraseSession();
   if (action === "start-articles") startArticleSession();
@@ -4452,6 +4454,7 @@ function defaultState() {
       placePrepositions: { total: 0, correct: 0 },
       auxiliaries: { total: 0, correct: 0 },
       reportedSpeech: { total: 0, correct: 0 },
+      narrativeTenses: { total: 0, correct: 0 },
     },
   };
 }
@@ -4538,6 +4541,8 @@ function renderDashboard() {
   const auxiliaryStatText = auxiliaryStat.total ? `${accuracy(auxiliaryStat)}% · ${auxiliaryStat.total} ответов` : "Ещё не тренировались";
   const reportedStat = state.grammarStats.reportedSpeech;
   const reportedStatText = reportedStat.total ? `${accuracy(reportedStat)}% · ${reportedStat.total} ответов` : "Ещё не тренировались";
+  const narrativeStat = state.grammarStats.narrativeTenses;
+  const narrativeStatText = narrativeStat.total ? `${accuracy(narrativeStat)}% · ${narrativeStat.total} ответов` : "Ещё не тренировались";
 
   dashboard.innerHTML = `
     <section class="hero">
@@ -4580,6 +4585,14 @@ function renderDashboard() {
           <p>Распознавай время в тексте и учись передавать чужие слова.</p>
           <div class="mode-card-footer"><small>Определи время · 36 примеров</small><button class="secondary-button" type="button" data-action="start-identify">10 заданий</button></div>
           <div class="reported-card-section"><strong>Косвенная речь · ${REPORTED_ITEMS.length} примеров</strong><div class="mode-card-meta">${reportedStatText}</div><div class="mode-card-actions"><button class="secondary-button" type="button" data-action="open-reported">Правила</button><button class="primary-button" type="button" data-action="start-reported">12 заданий</button></div></div>
+          <div class="mode-card-subsection">
+            <strong>Времена в рассказе · ${NARRATIVE_STORIES.length} историй</strong>
+            <div class="mode-card-meta">${narrativeStatText}</div>
+            <div class="mode-card-actions">
+              <button class="secondary-button" type="button" data-action="open-narrative">Правила</button>
+              <button class="primary-button" type="button" data-action="start-narrative">12 заданий</button>
+            </div>
+          </div>
         </article>
         <article class="mode-card mode-blue">
           <span class="mode-kicker">Форма глагола</span>
@@ -5318,7 +5331,8 @@ function renderQuiz() {
   const isAuxiliary = question.type === "auxiliary";
   const isModalBuild = question.type === "modal-build";
   const isReported = question.type === "reported" || question.type === "reported-rule";
-  const taskText = isReported
+  const isNarrative = question.type === "narrative";
+  const taskText = isNarrative ? question.task : isReported
     ? question.type === "reported-rule" ? "Определи правило изменения" : "Выбери правильный пересказ"
     : isIdentify
     ? "Какое время используется в предложении?"
@@ -5341,7 +5355,7 @@ function renderQuiz() {
               : isAuxiliary
                 ? "Выбери подходящий глагол-помощник"
                 : "Выбери правильную форму";
-  const modeText = isReported
+  const modeText = isNarrative ? "Narrative tenses" : isReported
     ? "Reported speech"
     : isIdentify
     ? "Определи время"
@@ -5360,7 +5374,7 @@ function renderQuiz() {
           : isAuxiliary || isModalBuild
             ? "Auxiliary & modal verbs"
             : question.tense.name;
-  const modeClass = isReported ? "reported-mode" : isIdentify ? "identify-mode" : isGerund || isAdjectiveEnding ? "grammar-mode" : isPhrase || isPhraseTense ? "phrase-mode" : isArticle || isQuantity || isPlacePreposition ? "article-mode" : isAuxiliary || isModalBuild ? "auxiliary-mode" : "";
+  const modeClass = isReported || isNarrative ? "reported-mode" : isIdentify ? "identify-mode" : isGerund || isAdjectiveEnding ? "grammar-mode" : isPhrase || isPhraseTense ? "phrase-mode" : isArticle || isQuantity || isPlacePreposition ? "article-mode" : isAuxiliary || isModalBuild ? "auxiliary-mode" : "";
   const answerButtons = question.answers.map((answer, index) => {
     let stateClass = "";
     if (session.answered && index === question.correct) stateClass = "correct";
@@ -5381,7 +5395,7 @@ function renderQuiz() {
         <span class="question-tense ${modeClass}">${modeText}</span>
         <p class="question-task">${taskText}</p>
         ${isReported ? `<p class="reported-context">${rsEscape(question.context)}</p>` : ""}
-        <h2 class="question">${question.text}</h2>
+        <h2 class="question${isNarrative ? " narrative-story" : ""}">${question.text}</h2>
         <div class="answers">${answerButtons}</div>
         ${feedback}
       </article>
@@ -5454,7 +5468,9 @@ function finishSession() {
 
 function renderResult() {
   const score = Math.round((session.correct / session.questions.length) * 100);
-  const message = session.type === "reported-speech"
+  const message = session.type === "narrative-tenses"
+    ? "При пересказе отметь главное событие, фон и то, что произошло раньше. В разборе каждого ответа есть форма и её роль в истории."
+    : session.type === "reported-speech"
     ? score >= 85
       ? "Уверенный пересказ! Ты замечаешь смену времён, участников и контекста. Повтори тему через пару дней."
       : "Проверь четыре вещи: время, модальный глагол, участники разговора и место/день. Разбор каждого ответа показывает, что именно изменилось."

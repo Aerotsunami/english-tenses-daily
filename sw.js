@@ -1,5 +1,5 @@
-const CACHE = "tense-day-v22";
-const ASSETS = ["./", "./index.html", "./styles.css?v=22", "./reported-speech.js?v=22", "./quantity.js?v=22", "./prepositions.js?v=22", "./app.js?v=22", "./manifest.webmanifest", "./icon.svg"];
+const CACHE = "tense-day-v23";
+const ASSETS = ["./", "./index.html", "./styles.css?v=23", "./reported-speech.js?v=23", "./quantity.js?v=23", "./prepositions.js?v=23", "./narrative-tenses.js?v=23", "./app.js?v=23", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)));

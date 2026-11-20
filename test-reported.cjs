@@ -9,7 +9,7 @@ function boot() {
   const nodes = new Map();
   const document = { addEventListener() {}, querySelector(selector) { if (!nodes.has(selector)) nodes.set(selector, {innerHTML:'', classList:{add(){},remove(){}}}); return nodes.get(selector); } };
   const context = vm.createContext({ document, localStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)}, window:{scrollTo(){},addEventListener(){}}, navigator:{}, location:{protocol:'https:'}, Date, Math, console, setTimeout(){}, confirm(){return false;} });
-  for (const file of ['reported-speech.js','quantity.js','prepositions.js','app.js']) vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),context,{filename:file});
+  for (const file of ['reported-speech.js','quantity.js','prepositions.js','narrative-tenses.js','app.js']) vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),context,{filename:file});
   return {context, nodes, run: code=>vm.runInContext(code,context)};
 }
 const app=boot();
@@ -57,8 +57,38 @@ assert.equal(reloaded.run('state.grammarStats.auxiliaries.total'),21);
 for (const [fn,count] of [['startIdentifySession',10],['startGerundSession',16],['startAuxiliarySession',16],['startArticleSession',12],['startQuantitySession',12],['startPlacePrepositionSession',12],['startPhraseSession',14]]) { app.run(`${fn}()`);assert.equal(app.run('session.questions.length'),count);app.run('answerQuestion(session.questions[0].correct)'); }
 assert.equal(app.run('rsEscape(`<img src=x onerror=x>`).includes("<img")'),false);
 const index=fs.readFileSync(path.join(root,'index.html'),'utf8');
-assert.ok(index.indexOf('reported-speech.js?v=22')<index.indexOf('quantity.js?v=22'));
-assert.ok(index.indexOf('quantity.js?v=22')<index.indexOf('prepositions.js?v=22'));
-assert.ok(index.indexOf('prepositions.js?v=22')<index.indexOf('app.js?v=22'));
-assert.ok(fs.readFileSync(path.join(root,'sw.js'),'utf8').includes('./prepositions.js?v=22'));
-console.log('PASS: reported speech + quantity + place prepositions, migration, balanced sessions, persistence, existing modes and v22 cache.');
+const scripts = [...index.matchAll(/<script src="([^"]+)"/g)].map(match => match[1]);
+assert.deepEqual(scripts, ['reported-speech.js', 'quantity.js', 'prepositions.js', 'narrative-tenses.js', 'app.js'].map(file => file + '?v=23'));
+const sw = fs.readFileSync(path.join(root,'sw.js'),'utf8');
+assert.ok(scripts.every(script => sw.includes('./' + script)));
+
+const stories = json('NARRATIVE_STORIES');
+const tenses = json('NARRATIVE_TENSES');
+assert.equal(stories.length, 12);
+for (const [storyIndex, story] of stories.entries()) {
+  assert.equal(story.targets.length, 3);
+  for (const [tenseIndex, [phrase, explanation]] of story.targets.entries()) {
+    assert.equal(story.text.split(phrase).length, 2);
+    for (const identifyRole of [false, true]) {
+      const question = json(`narrativeQuestionFor(NARRATIVE_STORIES[${storyIndex}], ${tenseIndex}, ${identifyRole})`);
+      assert.ok(question.text.includes('<mark>' + phrase + '</mark>'));
+      assert.ok(question.explanation.includes(explanation));
+      assert.equal(question.answers[question.correct], tenses[tenseIndex][identifyRole ? 'role' : 'name']);
+    }
+  }
+}
+app.run('renderNarrativeGuide()');
+assert.ok(app.nodes.get('#guide').innerHTML.includes('Порядок событий'));
+app.run('startNarrativeSession()');
+const narrativeQuestions = json('session.questions');
+assert.equal(narrativeQuestions.length, 12);
+assert.equal(new Set(narrativeQuestions.map(question => question.text.replace(/<\/?mark>/g, ''))).size, 12);
+for (const tense of tenses) {
+  for (const label of [tense.name, tense.role]) {
+    assert.equal(narrativeQuestions.filter(question => question.answers[question.correct] === label).length, 2);
+  }
+}
+for (let i = 0; i < 12; i++) app.run('answerQuestion(session.questions[session.index].correct); nextQuestion()');
+assert.ok(app.nodes.get('#quiz').innerHTML.includes('12 / 12'));
+assert.deepEqual(JSON.parse(boot().run('JSON.stringify(state.grammarStats.narrativeTenses)')), { total: 12, correct: 12 });
+console.log('PASS: narrative tenses, previous modes, progress migration, balanced sessions and v23 cache.');
