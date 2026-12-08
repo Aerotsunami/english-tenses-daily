@@ -106,7 +106,7 @@ function startPlacePrepositionSession() {
 
 function renderPlacePrepositionGuide() {
   guide.innerHTML = `
-    <button class="back-button" type="button" data-action="home">← К каталогу</button>
+    <button class="back-button" type="button" data-action="topics">← К каталогу</button>
     <article class="lesson-card guide-page place-guide">
       <span class="lesson-tag">Prepositions of place</span>
       <h1>Как сказать, где что находится?</h1>
@@ -136,7 +136,7 @@ function renderPlacePrepositionGuide() {
         <section><strong>The café is near the station. It's a five-minute walk.</strong><span>Кафе недалеко от станции, в пяти минутах ходьбы. Здесь подходит и close to.</span><strong>The café is right next to the station.</strong><span>Кафе прямо рядом со станцией.</span></section>
       </div>
       <aside class="mistake-box"><p class="eyebrow">Запомни как готовые блоки</p><p><strong>at home · at work · at school</strong>, но <strong>in bed · in a car · in a city</strong>.</p></aside>
-      <div class="lesson-actions"><button class="primary-button" type="button" data-action="start-place-prepositions">Начать 12 заданий</button><button class="secondary-button" type="button" data-action="home">К каталогу</button></div>
+      <div class="lesson-actions"><button class="primary-button" type="button" data-action="start-place-prepositions">Начать 12 заданий</button><button class="secondary-button" type="button" data-action="topics">К каталогу</button></div>
     </article>`;
   showOnly(guide);
 }

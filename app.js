@@ -4409,7 +4409,15 @@ document.addEventListener("click", (event) => {
   if (!trigger) return;
   const { action, key, index } = trigger.dataset;
 
-  if (action === "home") renderDashboard();
+  if (action === "home") navigateDashboard("today");
+  if (action === "topics") navigateDashboard("topics");
+  if (action === "progress") navigateDashboard("progress");
+  if (action === "return-dashboard") navigateDashboard(dashboardView);
+  if (action === "open-verb-links") renderVerbLinks();
+  if (action === "start-verb-links") startVerbLinks();
+  if (action === "open-phrasal") renderPhrasalGuide();
+  if (action === "start-phrasal") startPhrasalSession();
+  if (action === "practice-phrasal-filtered") startFilteredPhrasalSession();
   if (action === "start-daily") startDailySession();
   if (action === "start-identify") startIdentifySession();
   if (action === "start-reported") startReportedSession();
@@ -4455,6 +4463,8 @@ function defaultState() {
       auxiliaries: { total: 0, correct: 0 },
       reportedSpeech: { total: 0, correct: 0 },
       narrativeTenses: { total: 0, correct: 0 },
+      verbLinks: { total: 0, correct: 0 },
+      phrasalVerbs: { total: 0, correct: 0 },
     },
   };
 }
@@ -4485,7 +4495,10 @@ function saveState() {
 function showOnly(page) {
   [dashboard, lesson, guide, quiz].forEach((section) => section.classList.add("hidden"));
   page.classList.remove("hidden");
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  const nav = document.querySelector("#main-nav");
+  if (page === quiz) nav.classList.add("hidden");
+  else nav.classList.remove("hidden");
+  window.scrollTo({ top: 0 });
 }
 
 function accuracy(stat) {
@@ -4516,140 +4529,12 @@ function levelDot(stat) {
   return `<span class="level-dot ${level ? `level-${level}` : ""}">${stat.level}</span>`;
 }
 
-function renderDashboard() {
-  session = null;
-  const focus = getFocusTense();
-  const isFirstRun = !state.diagnosed;
-  const planTitle = isFirstRun ? "Сначала — быстрая диагностика" : "Твой короткий урок на сегодня";
-  const planText = isFirstRun
-    ? "12 коротких вопросов: по одному на каждое время. Потом тренажёр сам будет чаще возвращать слабые темы."
-    : `8 вопросов: четыре на форму глагола и четыре на распознавание времени в тексте. В фокусе — ${focus.name}.`;
-  const buttonText = isFirstRun ? "Пройти диагностику · 8 мин" : "Начать 8 вопросов · 6 мин";
-  const accuracyText = state.totalAnswered ? `${overallAccuracy()}%` : "—";
-  const progress = Math.round((learnedCount() / TENSES.length) * 100);
-  const gerundStat = state.grammarStats.gerundInfinitive;
-  const gerundStatText = gerundStat.total ? `${accuracy(gerundStat)}% · ${gerundStat.total} ответов` : "Ещё не тренировались";
-  const phraseStat = state.grammarStats.speechPatterns;
-  const phraseStatText = phraseStat.total ? `${accuracy(phraseStat)}% · ${phraseStat.total} ответов` : "Ещё не тренировались";
-  const articleStat = state.grammarStats.articles;
-  const articleStatText = articleStat.total ? `${accuracy(articleStat)}% · ${articleStat.total} ответов` : "Ещё не тренировались";
-  const quantityStat = state.grammarStats.quantity;
-  const quantityStatText = quantityStat.total ? `${accuracy(quantityStat)}% · ${quantityStat.total} ответов` : "Ещё не тренировались";
-  const placeStat = state.grammarStats.placePrepositions;
-  const placeStatText = placeStat.total ? `${accuracy(placeStat)}% · ${placeStat.total} ответов` : "Ещё не тренировались";
-  const auxiliaryStat = state.grammarStats.auxiliaries;
-  const auxiliaryStatText = auxiliaryStat.total ? `${accuracy(auxiliaryStat)}% · ${auxiliaryStat.total} ответов` : "Ещё не тренировались";
-  const reportedStat = state.grammarStats.reportedSpeech;
-  const reportedStatText = reportedStat.total ? `${accuracy(reportedStat)}% · ${reportedStat.total} ответов` : "Ещё не тренировались";
-  const narrativeStat = state.grammarStats.narrativeTenses;
-  const narrativeStatText = narrativeStat.total ? `${accuracy(narrativeStat)}% · ${narrativeStat.total} ответов` : "Ещё не тренировались";
-
-  dashboard.innerHTML = `
-    <section class="hero">
-      <p class="eyebrow">10 минут в день</p>
-      <h1>${planTitle}</h1>
-      <p class="subtitle">${planText}</p>
-      <button class="primary-button" type="button" data-action="start-daily">${buttonText}</button>
-      <span class="hero-orbit" aria-hidden="true"></span><span class="hero-dot" aria-hidden="true"></span>
-    </section>
-
-    <section class="stat-row" aria-label="Твой прогресс">
-      <article class="stat-card"><span class="stat-number">${state.streak}</span><span class="stat-label">дней подряд</span></article>
-      <article class="stat-card"><span class="stat-number">${accuracyText}</span><span class="stat-label">точность ответов</span></article>
-      <article class="stat-card"><span class="stat-number">${learnedCount()}/12</span><span class="stat-label">времён закреплено</span></article>
-    </section>
-
-    <section class="focus-card">
-      <p class="eyebrow">Следующий фокус</p>
-      <div class="focus-line"><span class="focus-swatch"></span><strong>${focus.name}</strong></div>
-      <p class="section-note">${focus.use}</p>
-      <button class="secondary-button" type="button" data-action="focus-tense" data-key="${focus.key}">Потренировать это время</button>
-    </section>
-
-
-    <section class="mode-section">
-      <div class="section-heading">
-        <div><p class="eyebrow">Каталог</p><h2>Тренировки по темам</h2></div>
-        <p class="section-note">Выбирай одну тему — прогресс сохраняется отдельно</p>
-      </div>
-      <div class="mode-grid">
-        <article class="mode-card mode-violet">
-          <span class="mode-kicker">Система времён</span>
-          <h3>Конструктор грамматики</h3>
-          <p>Формулы V, V-ing, V2 и V3, вопросы, отрицания и неправильные глаголы.</p>
-          <div class="mode-card-footer"><small>Общая памятка</small><button class="secondary-button" type="button" data-action="open-guide">Открыть</button></div>
-        </article>
-        <article class="mode-card mode-forest">
-          <span class="mode-kicker">Контекст</span>
-          <h3>Времена и косвенная речь</h3>
-          <p>Распознавай время в тексте и учись передавать чужие слова.</p>
-          <div class="mode-card-footer"><small>Определи время · 36 примеров</small><button class="secondary-button" type="button" data-action="start-identify">10 заданий</button></div>
-          <div class="reported-card-section"><strong>Косвенная речь · ${REPORTED_ITEMS.length} примеров</strong><div class="mode-card-meta">${reportedStatText}</div><div class="mode-card-actions"><button class="secondary-button" type="button" data-action="open-reported">Правила</button><button class="primary-button" type="button" data-action="start-reported">12 заданий</button></div></div>
-          <div class="mode-card-subsection">
-            <strong>Времена в рассказе · ${NARRATIVE_STORIES.length} историй</strong>
-            <div class="mode-card-meta">${narrativeStatText}</div>
-            <div class="mode-card-actions">
-              <button class="secondary-button" type="button" data-action="open-narrative">Правила</button>
-              <button class="primary-button" type="button" data-action="start-narrative">12 заданий</button>
-            </div>
-          </div>
-        </article>
-        <article class="mode-card mode-blue">
-          <span class="mode-kicker">Форма глагола</span>
-          <h3>Формы глагола и -ed/-ing</h3>
-          <p>${GERUND_INFINITIVE_ITEMS.length + ADJECTIVE_ENDING_ITEMS.length} примеров: working/to work и прилагательные bored/boring.</p>
-          <div class="mode-card-meta">${gerundStatText}</div>
-          <div class="mode-card-actions"><button class="secondary-button" type="button" data-action="open-gerund-guide">Правила</button><button class="primary-button" type="button" data-action="start-gerund">16 заданий</button></div>
-        </article>
-        <article class="mode-card mode-coral">
-          <span class="mode-kicker">Лексика + времена</span>
-          <h3>Речевые обороты</h3>
-          <p>${PHRASE_ITEMS.length} контекстных примеров по семи жизненным темам.</p>
-          <div class="mode-card-meta">${phraseStatText}</div>
-          <div class="mode-card-actions"><button class="secondary-button" type="button" data-action="open-phrases">Библиотека</button><button class="primary-button" type="button" data-action="start-phrases">14 заданий</button></div>
-        </article>
-        <article class="mode-card mode-yellow">
-          <span class="mode-kicker">Существительные</span>
-          <h3>Артикли, количество и место</h3>
-          <p>A/an/the/Ø, выражения количества и предлоги места.</p>
-          <div class="mode-card-subsection"><strong>Артикли · ${ARTICLE_ITEMS.length} примеров</strong><div class="mode-card-meta">${articleStatText}</div><div class="mode-card-actions"><button class="secondary-button" type="button" data-action="open-articles">Правила</button><button class="primary-button" type="button" data-action="start-articles">12 заданий</button></div></div>
-          <div class="mode-card-subsection"><strong>Количество · ${QUANTITY_ITEMS.length} примеров</strong><div class="mode-card-meta">${quantityStatText}</div><div class="mode-card-actions"><button class="secondary-button" type="button" data-action="open-quantity">Правила</button><button class="primary-button" type="button" data-action="start-quantity">12 заданий</button></div></div>
-          <div class="mode-card-subsection"><strong>Предлоги места · ${PLACE_PREPOSITION_ITEMS.length} примеров</strong><div class="mode-card-meta">${placeStatText}</div><div class="mode-card-actions"><button class="secondary-button" type="button" data-action="open-place-prepositions">Правила</button><button class="primary-button" type="button" data-action="start-place-prepositions">12 заданий</button></div></div>
-        </article>
-
-        <article class="mode-card mode-green">
-          <span class="mode-kicker">Глаголы-помощники</span>
-          <h3>Помощники и модальные</h3>
-          <p>Have had, must, should, can, could, be able to и managed to — плюс порядок слов.</p>
-          <div class="mode-card-meta">${auxiliaryStatText}</div>
-          <div class="mode-card-actions"><button class="secondary-button" type="button" data-action="open-auxiliaries">Правила</button><button class="primary-button" type="button" data-action="start-auxiliaries">16 заданий</button></div>
-        </article>
-      </div>
-    </section>
-
-    <div class="section-heading"><h2>Карта времён</h2><p class="section-note">Уровень 2 — можно редко повторять</p></div>
-    <div class="progress-track" aria-label="Общий прогресс"><div class="progress-fill" style="width: ${progress}%"></div></div>
-    <div class="tense-grid" style="margin-top: 14px">
-      ${TENSES.map((tense) => {
-        const stat = state.tenseStats[tense.key];
-        const statText = stat.total ? `${accuracy(stat)}% · ${stat.total} ответов` : "Ещё не проверяли";
-        return `<button class="tense-card" type="button" data-action="open-tense" data-key="${tense.key}">
-          <span class="tense-card-top"><small>${tense.group}</small>${levelDot(stat)}</span>
-          <strong>${tense.name}</strong>
-          <small>${statText}</small>
-        </button>`;
-      }).join("")}
-    </div>
-  `;
-  showOnly(dashboard);
-}
-
 function renderLesson(key) {
   const tense = TENSES.find((item) => item.key === key);
   if (!tense) return;
   const stat = state.tenseStats[key];
   lesson.innerHTML = `
-    <button class="back-button" type="button" data-action="home">← К карте времён</button>
+    <button class="back-button" type="button" data-action="progress">← К карте времён</button>
     <article class="lesson-card">
       <span class="lesson-tag">${tense.group} · уровень ${stat.level}</span>
       <h1>${tense.name}</h1>
@@ -4686,7 +4571,7 @@ function renderLesson(key) {
       <div class="lesson-actions">
         <button class="primary-button" type="button" data-action="focus-tense" data-key="${tense.key}">Шесть вопросов по теме</button>
         <button class="secondary-button" type="button" data-action="identify-tense" data-key="${tense.key}">Распознать в тексте</button>
-        <button class="secondary-button" type="button" data-action="home">К прогрессу</button>
+        <button class="secondary-button" type="button" data-action="progress">К прогрессу</button>
       </div>
     </article>
   `;
@@ -4709,7 +4594,7 @@ function renderGuide() {
   ];
 
   guide.innerHTML = `
-    <button class="back-button" type="button" data-action="home">← К тренировке</button>
+    <button class="back-button" type="button" data-action="topics">← К темам</button>
     <article class="lesson-card guide-page">
       <span class="lesson-tag">Общая система</span>
       <h1>Конструктор английских времён</h1>
@@ -4785,7 +4670,7 @@ function renderGuide() {
 
 function renderGerundGuide() {
   guide.innerHTML = `
-    <button class="back-button" type="button" data-action="home">← К тренировке</button>
+    <button class="back-button" type="button" data-action="topics">← К темам</button>
     <article class="lesson-card guide-page gerund-guide">
       <span class="lesson-tag">Verb forms & -ed/-ing adjectives</span>
       <h1>Формы глагола и прилагательные чувств</h1>
@@ -4860,7 +4745,7 @@ function renderGerundGuide() {
 
       <div class="lesson-actions">
         <button class="primary-button" type="button" data-action="start-gerund">Начать 16 заданий</button>
-        <button class="secondary-button" type="button" data-action="home">К прогрессу</button>
+        <button class="secondary-button" type="button" data-action="progress">К прогрессу</button>
       </div>
     </article>
   `;
@@ -4870,7 +4755,7 @@ function renderGerundGuide() {
 function renderPhraseGuide() {
   const categories = [...new Set(PHRASE_ITEMS.map((item) => item.category))];
   guide.innerHTML = `
-    <button class="back-button" type="button" data-action="home">← К тренировке</button>
+    <button class="back-button" type="button" data-action="topics">← К темам</button>
     <article class="lesson-card guide-page phrase-guide">
       <span class="lesson-tag">Phrasal verbs & expressions</span>
       <h1>Библиотека речевых оборотов</h1>
@@ -4901,7 +4786,7 @@ function renderPhraseGuide() {
 
       <div class="lesson-actions">
         <button class="primary-button" type="button" data-action="start-phrases">Начать 14 заданий</button>
-        <button class="secondary-button" type="button" data-action="home">К прогрессу</button>
+        <button class="secondary-button" type="button" data-action="progress">К прогрессу</button>
       </div>
     </article>
   `;
@@ -4948,7 +4833,7 @@ function renderArticleGuide() {
     },
   ];
   guide.innerHTML = `
-    <button class="back-button" type="button" data-action="home">← К тренировке</button>
+    <button class="back-button" type="button" data-action="topics">← К темам</button>
     <article class="lesson-card guide-page article-guide">
       <span class="lesson-tag">Articles</span>
       <h1>A, an, the или ничего?</h1>
@@ -4980,7 +4865,7 @@ function renderArticleGuide() {
 
       <div class="lesson-actions">
         <button class="primary-button" type="button" data-action="start-articles">Начать 12 заданий</button>
-        <button class="secondary-button" type="button" data-action="home">К каталогу</button>
+        <button class="secondary-button" type="button" data-action="topics">К каталогу</button>
       </div>
     </article>
   `;
@@ -4999,7 +4884,7 @@ function renderAuxiliaryGuide() {
     ["have / has / had to", "необходимость", "have to сейчас · had to раньше", "что приходится или пришлось делать"],
   ];
   guide.innerHTML = `
-    <button class="back-button" type="button" data-action="home">← К тренировке</button>
+    <button class="back-button" type="button" data-action="topics">← К темам</button>
     <article class="lesson-card guide-page auxiliary-guide">
       <span class="lesson-tag">Auxiliary & modal verbs</span>
       <h1>Как собрать предложение с помощником</h1>
@@ -5101,7 +4986,7 @@ function renderAuxiliaryGuide() {
 
       <div class="lesson-actions">
         <button class="primary-button" type="button" data-action="start-auxiliaries">Начать 16 заданий</button>
-        <button class="secondary-button" type="button" data-action="home">К каталогу</button>
+        <button class="secondary-button" type="button" data-action="topics">К каталогу</button>
       </div>
     </article>
   `;
@@ -5332,7 +5217,7 @@ function renderQuiz() {
   const isModalBuild = question.type === "modal-build";
   const isReported = question.type === "reported" || question.type === "reported-rule";
   const isNarrative = question.type === "narrative";
-  const taskText = isNarrative ? question.task : isReported
+  const taskText = question.presentation?.task ?? (isNarrative ? question.task : isReported
     ? question.type === "reported-rule" ? "Определи правило изменения" : "Выбери правильный пересказ"
     : isIdentify
     ? "Какое время используется в предложении?"
@@ -5354,8 +5239,8 @@ function renderQuiz() {
               ? "Выбери правильно построенное предложение"
               : isAuxiliary
                 ? "Выбери подходящий глагол-помощник"
-                : "Выбери правильную форму";
-  const modeText = isNarrative ? "Narrative tenses" : isReported
+                : "Выбери правильную форму");
+  const modeText = question.presentation?.label ?? (isNarrative ? "Narrative tenses" : isReported
     ? "Reported speech"
     : isIdentify
     ? "Определи время"
@@ -5373,8 +5258,8 @@ function renderQuiz() {
           ? "Articles"
           : isAuxiliary || isModalBuild
             ? "Auxiliary & modal verbs"
-            : question.tense.name;
-  const modeClass = isReported || isNarrative ? "reported-mode" : isIdentify ? "identify-mode" : isGerund || isAdjectiveEnding ? "grammar-mode" : isPhrase || isPhraseTense ? "phrase-mode" : isArticle || isQuantity || isPlacePreposition ? "article-mode" : isAuxiliary || isModalBuild ? "auxiliary-mode" : "";
+            : question.tense.name);
+  const modeClass = question.presentation?.className ?? (isReported || isNarrative ? "reported-mode" : isIdentify ? "identify-mode" : isGerund || isAdjectiveEnding ? "grammar-mode" : isPhrase || isPhraseTense ? "phrase-mode" : isArticle || isQuantity || isPlacePreposition ? "article-mode" : isAuxiliary || isModalBuild ? "auxiliary-mode" : "");
   const answerButtons = question.answers.map((answer, index) => {
     let stateClass = "";
     if (session.answered && index === question.correct) stateClass = "correct";
@@ -5388,7 +5273,7 @@ function renderQuiz() {
 
   quiz.innerHTML = `
     <div class="quiz-wrap">
-      <button class="back-button" type="button" data-action="home">← Закончить позже</button>
+      <button class="back-button" type="button" data-action="return-dashboard">← Выйти из тренировки</button>
       <div class="quiz-progress"><span>${session.title}</span><span>${session.index + 1} / ${session.questions.length}</span></div>
       <div class="progress-track"><div class="progress-fill" style="width: ${Math.round((session.index / session.questions.length) * 100)}%"></div></div>
       <article class="quiz-card" style="margin-top: 14px">
@@ -5468,7 +5353,11 @@ function finishSession() {
 
 function renderResult() {
   const score = Math.round((session.correct / session.questions.length) * 100);
-  const message = session.type === "narrative-tenses"
+  const message = session.type === "verb-links"
+    ? "Повтори пары с go on, grow up, stop и remember в памятке и назови разницу своими словами."
+    : session.type === "phrasal-verbs"
+    ? "В словаре можно найти глагол, сравнить его значения и потренировать выбранные карточки."
+    : session.type === "narrative-tenses"
     ? "При пересказе отметь главное событие, фон и то, что произошло раньше. В разборе каждого ответа есть форма и её роль в истории."
     : session.type === "reported-speech"
     ? score >= 85
@@ -5522,7 +5411,7 @@ function renderResult() {
       <h2>${session.title}</h2>
       <div class="result-score">${session.correct} / ${session.questions.length}</div>
       <p class="result-note">${message}</p>
-      <button class="primary-button" type="button" data-action="home">К прогрессу</button>
+      <button class="primary-button" type="button" data-action="progress">К прогрессу</button>
     </article>
   `;
   showOnly(quiz);

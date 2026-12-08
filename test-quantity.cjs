@@ -9,7 +9,8 @@ function boot() {
   const store = new Map();
   const document = { addEventListener() {}, querySelector(selector) { if (!nodes.has(selector)) nodes.set(selector, { innerHTML: '', classList: { add() {}, remove() {} } }); return nodes.get(selector); } };
   const context = vm.createContext({ document, localStorage: { getItem: key => store.get(key) || null, setItem: (key, value) => store.set(key, value), removeItem: key => store.delete(key) }, window: { scrollTo() {}, addEventListener() {} }, navigator: {}, location: { protocol: 'https:' }, Date, Math, console, setTimeout() {}, confirm() { return false; } });
-  for (const file of ['reported-speech.js', 'quantity.js', 'prepositions.js', 'narrative-tenses.js', 'app.js']) vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, { filename: file });
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  for (const [, file] of html.matchAll(/<script src="([^"?]+)/g)) vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, { filename: file });
   return { context, nodes, run: code => vm.runInContext(code, context) };
 }
 

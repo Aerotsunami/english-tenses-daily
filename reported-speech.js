@@ -187,7 +187,7 @@ function startReportedSession() {
 
 function renderReportedGuide() {
   guide.innerHTML = `
-    <button class="back-button" type="button" data-action="home">← К каталогу</button>
+    <button class="back-button" type="button" data-action="topics">← К каталогу</button>
     <article class="lesson-card guide-page reported-guide">
       <span class="lesson-tag">Reported statements</span>
       <h1>Как передать чужие слова</h1>
@@ -204,7 +204,7 @@ function renderReportedGuide() {
       <details class="reported-details"><summary>День и место: tomorrow, yesterday, here…</summary><div class="reported-reference-grid"><span>now → then</span><span>today → that day</span><span>tomorrow → the next / following day</span><span>yesterday → the day before / previous day</span><span>here → there</span><span>this / these → that / those</span><span>last week → the week before</span><span>next week → the following week</span><span>two days ago → two days before</span></div><p>В понедельник “tomorrow” означает вторник. В пересказе в среду — “the next day” после понедельника, а не после среды. В том же месте и в тот же день here и today можно сохранить.</p></details>
       <details class="reported-details"><summary>Когда можно не сдвигать время?</summary><p>После says для текущего факта: She says she works remotely. После said настоящее тоже возможно, если факт всё ещё верен, общеизвестен или ты передаёшь ещё актуальную новость.</p><p>Сдвинутый вариант часто также допустим. Поэтому в упражнениях явно указано: нужен backshift или требуется сохранить актуальное настоящее. Само по себе «сказано недавно» не отменяет согласование автоматически.</p></details>
       <h2 class="guide-heading">Практика: пересказ + определение правила</h2><p>${REPORTED_ITEMS.length} контекстных примеров. В подходе — 8 заданий на пересказ и 4 на правило; время, модальные, местоимения и конструкция said/told встречаются каждый раз.</p>
-      <div class="lesson-actions"><button class="primary-button" type="button" data-action="start-reported">Начать 12 заданий</button><button class="secondary-button" type="button" data-action="home">К каталогу</button></div>
+      <div class="lesson-actions"><button class="primary-button" type="button" data-action="start-reported">Начать 12 заданий</button><button class="secondary-button" type="button" data-action="topics">К каталогу</button></div>
       <p class="reported-sources">Проверить правила: <a href="https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/reported-speech-statements" target="_blank" rel="noopener noreferrer">British Council</a> · <a href="https://dictionary.cambridge.org/grammar/british-grammar/reported-speech-indirect-speech" target="_blank" rel="noopener noreferrer">Cambridge Grammar</a>.</p>
     </article>`;
   showOnly(guide);

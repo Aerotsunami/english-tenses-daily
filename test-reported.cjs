@@ -3,13 +3,18 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 const root = __dirname;
+const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const scripts = [...index.matchAll(/<script src="([^"]+)"/g)].map(match => match[1]);
 const original = { diagnosed: true, totalAnswered: 43, totalCorrect: 29, sessions: 3, streak: 2, lastStudyDate: '2026-08-29', tenseStats: { 'present-simple': {total: 10, correct: 8, level: 2, dueAt: 12345} }, grammarStats: {gerundInfinitive:{total:12,correct:7}, auxiliaries:{total:21,correct:14}} };
 const store = new Map([['tense-day-progress-v1', JSON.stringify(original)]]);
 function boot() {
   const nodes = new Map();
-  const document = { addEventListener() {}, querySelector(selector) { if (!nodes.has(selector)) nodes.set(selector, {innerHTML:'', classList:{add(){},remove(){}}}); return nodes.get(selector); } };
+  const document = { addEventListener() {}, querySelector(selector) { if (!nodes.has(selector)) nodes.set(selector, {innerHTML:'', value:'', addEventListener(){}, classList:{add(){},remove(){}}}); return nodes.get(selector); } };
   const context = vm.createContext({ document, localStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)}, window:{scrollTo(){},addEventListener(){}}, navigator:{}, location:{protocol:'https:'}, Date, Math, console, setTimeout(){}, confirm(){return false;} });
-  for (const file of ['reported-speech.js','quantity.js','prepositions.js','narrative-tenses.js','app.js']) vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),context,{filename:file});
+  for (const script of scripts) {
+    const file = script.split('?')[0];
+    vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, { filename: file });
+  }
   return {context, nodes, run: code=>vm.runInContext(code,context)};
 }
 const app=boot();
@@ -31,10 +36,15 @@ assert.deepEqual(json('state.tenseStats["present-simple"]'),original.tenseStats[
 assert.deepEqual(json('state.grammarStats.reportedSpeech'),{total:0,correct:0});
 assert.deepEqual(json('state.grammarStats.quantity'),{total:0,correct:0});
 assert.deepEqual(json('state.grammarStats.placePrepositions'),{total:0,correct:0});
-assert.equal((app.nodes.get('#dashboard').innerHTML.match(/<article class="mode-card /g)||[]).length,6);
-assert.ok(app.nodes.get('#dashboard').innerHTML.includes('Времена и косвенная речь'));
-assert.ok(app.nodes.get('#dashboard').innerHTML.includes('Артикли, количество и место'));
-assert.ok(app.nodes.get('#dashboard').innerHTML.includes('Количество · 40 примеров'));
+assert.ok(app.nodes.get('#dashboard').innerHTML.includes('Сегодня'));
+assert.ok(app.nodes.get('#main-nav').innerHTML.includes('aria-current="page">Сегодня'));
+app.run('renderDashboard("topics")');
+for (const label of ['Косвенная речь', 'Предлоги места', 'Количество', 'Связки глаголов', 'Фразовые глаголы']) {
+  assert.ok(app.nodes.get('#dashboard').innerHTML.includes(label), label);
+}
+app.run('renderDashboard("progress")');
+assert.ok(app.nodes.get('#dashboard').innerHTML.includes('Карта времён'));
+assert.ok(app.nodes.get('#dashboard').innerHTML.includes('14 из 21'));
 app.run('renderReportedGuide()');
 for (const text of ['Present Continuous','Past Perfect Continuous','said to me','must','here','told','Начать 12 заданий']) assert.ok(app.nodes.get('#guide').innerHTML.includes(text),text);
 for(let n=0;n<200;n++) {
@@ -56,9 +66,7 @@ const reloaded=boot();assert.equal(reloaded.run('state.grammarStats.reportedSpee
 assert.equal(reloaded.run('state.grammarStats.auxiliaries.total'),21);
 for (const [fn,count] of [['startIdentifySession',10],['startGerundSession',16],['startAuxiliarySession',16],['startArticleSession',12],['startQuantitySession',12],['startPlacePrepositionSession',12],['startPhraseSession',14]]) { app.run(`${fn}()`);assert.equal(app.run('session.questions.length'),count);app.run('answerQuestion(session.questions[0].correct)'); }
 assert.equal(app.run('rsEscape(`<img src=x onerror=x>`).includes("<img")'),false);
-const index=fs.readFileSync(path.join(root,'index.html'),'utf8');
-const scripts = [...index.matchAll(/<script src="([^"]+)"/g)].map(match => match[1]);
-assert.deepEqual(scripts, ['reported-speech.js', 'quantity.js', 'prepositions.js', 'narrative-tenses.js', 'app.js'].map(file => file + '?v=23'));
+assert.deepEqual(scripts, ['reported-speech.js', 'quantity.js', 'prepositions.js', 'narrative-tenses.js', 'verb-links.js', 'phrasal-verbs.js', 'dashboard.js', 'app.js'].map(file => file + '?v=24'));
 const sw = fs.readFileSync(path.join(root,'sw.js'),'utf8');
 assert.ok(scripts.every(script => sw.includes('./' + script)));
 
@@ -91,4 +99,23 @@ for (const tense of tenses) {
 for (let i = 0; i < 12; i++) app.run('answerQuestion(session.questions[session.index].correct); nextQuestion()');
 assert.ok(app.nodes.get('#quiz').innerHTML.includes('12 / 12'));
 assert.deepEqual(JSON.parse(boot().run('JSON.stringify(state.grammarStats.narrativeTenses)')), { total: 12, correct: 12 });
-console.log('PASS: narrative tenses, previous modes, progress migration, balanced sessions and v23 cache.');
+app.run('renderVerbLinks(); startVerbLinks()');
+assert.ok(app.nodes.get('#guide').innerHTML.includes('look forward to reading'));
+assert.equal(app.run('session.questions.length'), 12);
+assert.equal(app.run('VERB_LINK_GROUPS.flat().length'), 24);
+assert.ok(app.nodes.get('#quiz').innerHTML.includes('Выбери форму второго глагола'));
+for (let i = 0; i < 12; i++) app.run('answerQuestion(session.questions[session.index].correct); nextQuestion()');
+
+assert.equal(app.run('PHRASAL_ENTRIES.length'), 104);
+assert.deepEqual(json('filterPhrasalEntries("  TAKE   OFF ", "").map(item => item.meaning)'), ['снять одежду', 'взлететь']);
+assert.equal(app.run('filterPhrasalEntries("взлететь", "Поездки").length'), 1);
+assert.equal(app.run('filterPhrasalEntries("взлететь", "Быт").length'), 0);
+assert.equal(app.run('new Set(PHRASAL_ENTRIES.map(item => item.verb + "|" + item.meaning)).size'), 104);
+app.run('renderPhrasalGuide(); startPhrasalSession(filterPhrasalEntries("take off", ""))');
+assert.ok(app.nodes.get('#phrasal-matches').innerHTML.includes('взлететь'));
+assert.equal(app.run('session.questions.length'), 2);
+assert.ok(app.run('session.questions.every(question => new Set(question.answers).size === 4 && question.answers.includes("взлететь") && question.answers.includes("снять одежду"))'));
+for (let i = 0; i < 2; i++) app.run('answerQuestion(session.questions[session.index].correct); nextQuestion()');
+assert.deepEqual(JSON.parse(boot().run('JSON.stringify(state.grammarStats.phrasalVerbs)')), { total: 2, correct: 2 });
+assert.deepEqual(JSON.parse(boot().run('JSON.stringify(state.grammarStats.verbLinks)')), { total: 12, correct: 12 });
+console.log('PASS: navigation, 24 verb patterns, 104 phrasal meanings, old progress, previous modes and v24 cache.');

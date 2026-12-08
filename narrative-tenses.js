@@ -129,7 +129,7 @@ function startNarrativeSession() {
 
 function renderNarrativeGuide() {
   guide.innerHTML = `
-    <button class="back-button" type="button" data-action="home">← К каталогу</button>
+    <button class="back-button" type="button" data-action="topics">← К каталогу</button>
     <article class="lesson-card guide-page">
       <h1>Времена в рассказе</h1>
       <p class="subtitle">Найди момент, о котором рассказывают. Затем посмотри, что в этот момент происходило, что случилось и что было раньше.</p>
@@ -148,7 +148,7 @@ function renderNarrativeGuide() {
       </div>
       <p>Past Continuous также описывает временную ситуацию. <span lang="en"><b>At the time, we were staying with friends.</b></span> Past Simple может описывать состояние. <span lang="en"><b>The station was empty.</b></span></p>
       <aside class="mistake-box"><p>Ищи помощник и форму глагола. <b>When</b> связывает события, а <b>already</b> уточняет порядок. Время видно по связкам <b>was walking</b> и <b>had left</b>. Если порядок уже ясен из контекста, в обычной речи часто хватает Past Simple.</p></aside>
-      <div class="lesson-actions"><button class="primary-button" type="button" data-action="start-narrative">Начать 12 заданий</button><button class="secondary-button" type="button" data-action="home">К каталогу</button></div>
+      <div class="lesson-actions"><button class="primary-button" type="button" data-action="start-narrative">Начать 12 заданий</button><button class="secondary-button" type="button" data-action="topics">К каталогу</button></div>
     </article>`;
   showOnly(guide);
 }

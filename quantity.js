@@ -84,7 +84,7 @@ function renderQuantityGuide() {
     ["Ноль", "any / no", "Отрицательный или положительный глагол", "don't have any sockets · have no sockets. Не ставим no после уже отрицательного глагола"],
   ];
   guide.innerHTML = `
-    <button class="back-button" type="button" data-action="home">← К каталогу</button>
+    <button class="back-button" type="button" data-action="topics">← К каталогу</button>
     <article class="lesson-card guide-page quantity-guide">
       <span class="lesson-tag">Quantifiers</span>
       <h1>Сколько: много, мало или совсем нет?</h1>
@@ -101,8 +101,7 @@ function renderQuantityGuide() {
         <section><strong>few friends / little time</strong><span>Почти нет, недостаточно — отрицательный смысл.</span></section>
       </div>
       <aside class="mistake-box"><p class="eyebrow">Разговорный вариант</p><p><strong>loads of apps</strong> или <strong>a load of apps</strong>. Форма <s>load of apps</s> без a обычно неверна.</p></aside>
-      <div class="lesson-actions"><button class="primary-button" type="button" data-action="start-quantity">Начать 12 заданий</button><button class="secondary-button" type="button" data-action="home">К каталогу</button></div>
+      <div class="lesson-actions"><button class="primary-button" type="button" data-action="start-quantity">Начать 12 заданий</button><button class="secondary-button" type="button" data-action="topics">К каталогу</button></div>
     </article>`;
   showOnly(guide);
 }
-
