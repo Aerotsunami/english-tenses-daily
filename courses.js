@@ -133,5 +133,5 @@ function courseQuestion(card) {
 
 function startCourse(key) {
   const course = COURSES.find(c => c.key === key);
-  startSession("course", course.title, prioritize(course.cards).map(courseQuestion));
+  startSession("course", course.title, variedQuestions(prioritize(course.cards), state.practiceFormat));
 }

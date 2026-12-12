@@ -571,3 +571,47 @@ details p { margin:10px 0 0; line-height:1.55; }
   .section-heading { margin-top:22px; }
 }
 @media (prefers-reduced-motion: reduce) { .page { animation:none; } }
+
+/* Practice formats and topic feedback */
+.session-report { margin:20px auto; text-align:left; color:var(--forest); }
+.session-report div { display:flex; justify-content:space-between; padding:9px 0; gap:12px; border-top:1px solid var(--line); }
+.session-report b { white-space:nowrap; }
+.session-report small { display:block; margin-top:5px; font-size:14px; color:var(--muted); }
+.format-picker { margin:18px 0; display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; font-size:15px; color:var(--forest); font-weight:700; }
+.format-picker select { background:white; padding:10px 16px; border:1px solid #9aada2; color:inherit; border-radius:12px; font:inherit; min-height:44px; }
+.topic-rating { display:block; font-size:14px; color:var(--muted); margin:4px 0 8px; }
+.order-line,.order-pool { display:flex; flex-wrap:wrap; gap:8px; padding:14px 0; margin-bottom:12px; }
+.order-line { background:#f3f8f2; border:1px dashed #7ba08e; padding:12px; border-radius:14px; min-height:74px; align-items:center; color:var(--muted); }
+.chunk { border:1px solid #9bb9a9; border-radius:12px; background:white; padding:10px 13px; font-weight:650; min-height:44px; color:var(--forest); }
+.order-line .chunk { color:white; background:var(--forest); }
+.chunk:hover { border-color:var(--forest); }
+.primary-button:disabled { opacity:.5; transform:none; }
+.question mark { color:#8b3427; background:#fff0ed; border-radius:5px; }
+.next-topics { background:var(--forest); color:white; padding:22px; border-radius:20px; }
+.next-topics h2 { font-size:24px; color:white; }
+.next-topics > div,.rating,.rating-group > summary { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.next-topics > div { border-top:1px solid #ffffff30; padding:12px 0; }
+.next-topics > div:last-child { padding-bottom:0; }
+.next-topics small { display:block; color:#dceada; font-size:14px; margin-top:4px; }
+.next-topics button { background:var(--lime); }
+.rating-group { background:white; border:1px solid var(--line); border-radius:16px; margin:10px 0; padding:0 20px; color:var(--forest); }
+.rating-group > summary { min-height:60px; font-size:19px; font-weight:750; }
+.rating-group > summary small { margin-left:auto; }
+.rating-group > summary::after { content:"Раскрыть"; color:#326451; font-size:13px; }
+.rating-group[open] > summary::after { content:"Свернуть"; }
+.rating { border-top:1px solid var(--line); padding:16px 0; }
+.rating > div { flex:1; min-width:0; }
+.rating h3 { font-size:17px; margin-bottom:4px; }
+.rating-group small,.rating-label { display:block; font-size:14px; font-weight:500; color:var(--muted); }
+.rating-label.low { color:#9d402d; font-weight:700; }
+.rating progress { margin:4px 0; display:block; height:12px; width:min(100%,400px); accent-color:var(--green); }
+.rating summary { font-size:14px; margin-top:8px; }
+.format-scores { display:flex; flex-wrap:wrap; gap:8px; font-size:14px; margin:8px 0; }
+@media (max-width:620px) {
+  .rating-group { padding:0 12px; }
+  .next-topics { padding:16px; }
+  .rating-group > summary { flex-wrap:wrap; padding:12px 0; gap:6px; font-size:16px; }
+  .rating-group > summary small,.rating-group > summary::after { font-size:12px; }
+  .rating button,.next-topics button { font-size:14px; padding:0 10px; min-height:44px; }
+  .format-picker select { width:100%; }
+}

@@ -37,7 +37,7 @@ function reviewCards() {
 function reviewStudyCards() {
   const cards = prioritize(reviewCards()).slice(0,12);
   if (!cards.length) return;
-  startSession("review", "Повторение", cards.map(c => c.verb ? verbQuestion(c, "choice") : courseQuestion(c)));
+  startSession("review", "Повторение", cards.map(c => c.verb ? verbQuestion(c, "type") : writingQuestion(c, "gap")));
 }
 
 function startLevelMix() {
@@ -51,7 +51,7 @@ function startLevelMix() {
   const tenses = shuffle(TENSES.filter(t => keys.includes(t.key)))
     .sort((a,b) => focusScore(state.tenseStats[b.key]) - focusScore(state.tenseStats[a.key])).slice(0,2);
   startSession("mix", "Практика · " + level, shuffle([
-    ...cards.map(courseQuestion), ...verbs.map((entry,i) => verbQuestion(entry, modes[i])),
+    ...variedQuestions(cards), ...verbs.map((entry,i) => verbQuestion(entry, modes[i])),
     ...tenses.map(tense => identifyQuestionFor(tense)),
   ]));
 }
@@ -70,8 +70,5 @@ function checkParticle(event) {
   if (!session || session.answered) return;
   const question = session.questions[session.index];
   if (question.mode !== "type") return;
-  const value = document.querySelector("#particle").value.trim().toLowerCase().replace(/\s+/g," ");
-  const correct = value === question.answers[question.correct];
-  if (!correct) session.typedError = value;
-  answerQuestion(correct ? question.correct : -1);
+  checkText(document.querySelector("#particle").value.trim());
 }

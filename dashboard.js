@@ -39,6 +39,10 @@ function renderDashboard(view = dashboardView) {
   const pages = { today: renderToday, topics: renderTopics, verbs: phrasalPage, progress: renderProgress };
   dashboard.innerHTML = pages[view]();
   if (view === "verbs") bindVerbFilters();
+  if (view === "topics") document.querySelector("#practice-format").addEventListener("change", event => {
+    state.practiceFormat = event.target.value;
+    saveState();
+  });
   if (view === "topics") document.querySelector("#topic-search").addEventListener("input", event => {
     topicSearch = event.target.value;
     document.querySelector("#topic-results").innerHTML = topicResults();
@@ -110,6 +114,9 @@ function renderTopics() {
     <div class="switcher wrap" role="group" aria-label="Группы тем">
       ${topicFilters.map(name => `<button data-action="topic-filter" data-key="${name}" aria-pressed="${topicFilter===name}">${name}</button>`).join("")}
     </div>
+    <label class="format-picker">Задания для A2 и B1
+      <select id="practice-format">${Object.entries(PRACTICE_FORMATS).map(([key,title]) =>
+        `<option value="${key}" ${key === state.practiceFormat ? "selected" : ""}>${title}</option>`).join("")}</select></label>
     <div id="topic-results">${topicResults()}</div>`;
 }
 
@@ -126,6 +133,7 @@ function topicResults() {
       <div class="course-list">${list.map(c => {
         const stat = state.grammarStats[c.key];
         return `<article><div><h3>${c.title}</h3>
+          <small class="topic-rating">${scoreCaption(topicRating(c.key,stat))}</small>
           <details><summary>Правило и пример</summary><p>${c.rule}</p>
           <p lang="en">${c.cards[0].text.includes("___") ? c.cards[0].text.replace("___",c.cards[0].correct) : c.cards[0].text + " — " + c.cards[0].correct}</p></details></div>
           <button class="secondary-button" data-action="start-course" data-key="${c.key}" aria-label="Начать: ${c.title}">${stat.total ? "Ещё раз" : "Начать"}</button></article>`;
@@ -156,20 +164,13 @@ function renderProgress() {
       <article class="stat-card"><span class="stat-number">${accuracyText}</span><span class="stat-label">точность ответов</span></article>
       <article class="stat-card"><span class="stat-number">${learnedCount()}/12</span><span class="stat-label">времён закреплено</span></article>
     </section>
+    ${progressReport()}
     <section class="quick-note">
       <h3>Повторение · A2 и B1</h3>
       <p>Фразовые глаголы: начато ${PHRASAL_ENTRIES.filter(c => state.cards[c.id]).length} из ${PHRASAL_ENTRIES.length}. Закреплено после трёх верных ответов подряд: ${PHRASAL_ENTRIES.filter(c => state.cards[c.id]?.run >= 3).length}.</p>
       <p>После ошибки карточка возвращается сразу. После правильного ответа — через 1, 3, 7 и затем 14 дней.</p>
       ${reviewCards().length ? `<button class="secondary-button" data-action="review">Повторить · ${reviewCards().length}</button>` : "Пока нет карточек на повторение."}
     </section>
-    <div class="section-heading"><h2>По темам</h2></div>
-    <ul class="topic-stats">
-      ${[...COURSES.map(c => [c.level + " · " + c.title,null,null,null,null,c.key]), ...TOPIC_GROUPS.flatMap(([, topics]) => topics)].filter(([, , , , , stats]) => stats).map(([title, , , , , key]) => {
-        const stat = state.grammarStats[key];
-        const description = stat.total ? `${accuracy(stat)}% · ${stat.correct} из ${stat.total}` : "Ещё не тренировались";
-        return `<li><strong>${title}</strong><span>${description}</span></li>`;
-      }).join("")}
-    </ul>
     <div class="section-heading"><h2>Карта времён</h2><p class="section-note">Уровень 2 — можно повторять реже</p></div>
     <div class="tense-grid">
       ${TENSES.map(tense => {

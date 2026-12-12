@@ -4409,6 +4409,8 @@ document.addEventListener("click", (event) => {
   if (!trigger) return;
   const { action, key, index } = trigger.dataset;
 
+  if (["pick","unpick","restart-order","check-order"].includes(action)) orderAction(action,Number(index));
+  if (action === "practice-all-verbs") startPhrasalSession(PHRASAL_ENTRIES,"mixed");
   if (action === "study-level") {
     state.studyLevel = key;
     saveState();
@@ -4473,6 +4475,8 @@ function defaultState() {
   return {
     diagnosed: false,
     studyLevel: "A2",
+    recent: {},
+    practiceFormat: "mix",
     day: {date: null, count: 0},
     cards: {},
     totalAnswered: 0,
@@ -5171,7 +5175,8 @@ function startAuxiliarySession() {
 function startFocusSession(key) {
   const tense = TENSES.find((item) => item.key === key);
   if (!tense) return;
-  const questions = shuffle(tense.questions.map((item) => ({ tense, type: "form", ...item })));
+  const questions = shuffle(tense.questions.map((_,i) => i)).map((i,n) =>
+    n % 2 === 0 ? tenseWriteQuestion(tense,i) : questionFor(tense,i));
   startSession("focus", `Фокус: ${tense.name}`, questions);
 }
 
@@ -5294,15 +5299,16 @@ function renderQuiz() {
     if (session.answered && index === session.selected && index !== question.correct) stateClass = "incorrect";
     return `<button class="answer ${stateClass}" type="button" data-action="answer" data-index="${index}" ${session.answered ? "disabled" : ""}>${answer}</button>`;
   }).join("");
+  const ordering = question.mode === "order" && !session.answered;
   const typed = question.mode === "type" && !session.answered;
   const entryForm = `<form id="particle-form">
-    <label for="particle">Пропущенные слова</label>
-    <input id="particle" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="32" required pattern=".*\\S.*" placeholder="Одно или несколько слов">
+    <label for="particle">${question.format === "fix" ? "Правильная замена" : "Пропущенные слова"}</label>
+    <input id="particle" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="90" required pattern=".*\\S.*" placeholder="Одно или несколько слов">
     <div class="topic-actions"><button class="primary-button">Проверить</button>
     <button class="secondary-button" type="button" data-action="skip-particle">Не знаю</button></div>
   </form>`;
   const feedback = session.answered
-    ? `<div class="feedback"><strong>${session.selected === question.correct ? "Верно." : "Почти — запомни этот паттерн."}</strong>${question.example ? `<span class="answer-example">${question.example}</span>` : ""}${question.explanation}</div>
+    ? `<div class="feedback"><strong>${session.selected === question.correct ? "Верно." : "Неверно. Посмотри разбор:"}</strong>${question.example ? `<span class="answer-example">${question.example}</span>` : ""}${question.explanation}</div>
        <div class="next-row"><button class="primary-button" type="button" data-action="next">${session.index === session.questions.length - 1 ? "Посмотреть результат" : "Следующий вопрос"}</button></div>`
     : "";
 
@@ -5310,13 +5316,14 @@ function renderQuiz() {
     <div class="quiz-wrap">
       <button class="back-button" type="button" data-action="return-dashboard">← Выйти из тренировки</button>
       <div class="quiz-progress"><span>${session.title}</span><span>${session.index + 1} / ${session.questions.length}</span></div>
-      <div class="progress-track"><div class="progress-fill" style="width: ${Math.round((session.index / session.questions.length) * 100)}%"></div></div>
+      <div class="progress-track"><div class="progress-fill" style="width: ${Math.round(((session.index + Number(session.answered)) / session.questions.length) * 100)}%"></div></div>
       <article class="quiz-card" style="margin-top: 14px">
         <span class="question-tense ${modeClass}">${modeText}</span>
         <p class="question-task">${taskText}</p>
         ${isReported ? `<p class="reported-context">${rsEscape(question.context)}</p>` : ""}
         <h2 class="question${isNarrative ? " narrative-story" : ""}">${question.text}</h2>
-        ${typed ? entryForm : '<div class="answers">' + answerButtons + '</div>'}
+        ${ordering ? `<div id="order-controls">${orderControls(question)}</div>` : typed ? entryForm : '<div class="answers">' + answerButtons + '</div>'}
+        ${session.alsoCorrect ? `<p class="reported-context">Твой вариант «${rsEscape(session.alsoCorrect)}» тоже верен.</p>` : ""}
         ${session.typedError ? `<p class="reported-context">Твой ответ: ${rsEscape(session.typedError)}</p>` : ""}
         ${feedback}
       </article>
@@ -5334,6 +5341,7 @@ function answerQuestion(index) {
   session.answered = true;
   if (correct) session.correct += 1;
   else session.mistakes.push(question);
+  recordAttempt(question, correct);
   trackCard(question, correct);
   if (question.topicKey) {
     recordGrammarAnswer(question.topicKey, correct);
@@ -5353,6 +5361,9 @@ function nextQuestion() {
   }
   session.index += 1;
   session.typedError = "";
+  session.alsoCorrect = "";
+  session.pool = null;
+  session.chosen = [];
   session.answered = false;
   session.selected = null;
   renderQuiz();
@@ -5454,6 +5465,7 @@ function renderResult() {
       <h2>${session.title}</h2>
       <div class="result-score">${session.correct} / ${session.questions.length}</div>
       <p class="result-note">${message}</p>
+      ${sessionBreakdown()}
       <div class="topic-actions result-actions">
         ${session.mistakes.length ? `<button class="primary-button" data-action="retry">Повторить ошибки · ${session.mistakes.length}</button>` : ""}
         <button class="secondary-button" data-action="return-dashboard">Вернуться в раздел</button>
