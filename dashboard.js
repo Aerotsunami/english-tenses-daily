@@ -25,6 +25,7 @@ const TOPIC_GROUPS = [
 const DASHBOARD_TABS = [
   ["today", "home", "Сегодня"],
   ["topics", "topics", "Темы"],
+  ["verbs", "open-phrasal", "Phrasal verbs"],
   ["progress", "progress", "Прогресс"],
 ];
 let dashboardView = "today";
@@ -35,50 +36,102 @@ function renderDashboard(view = dashboardView) {
   const nav = document.querySelector("#main-nav");
   nav.innerHTML = DASHBOARD_TABS.map(([key, action, label]) => `
     <button class="nav-button" type="button" data-action="${action}" ${key === view ? 'aria-current="page"' : ""}>${label}</button>`).join("");
-  const pages = { today: renderToday, topics: renderTopics, progress: renderProgress };
+  const pages = { today: renderToday, topics: renderTopics, verbs: phrasalPage, progress: renderProgress };
   dashboard.innerHTML = pages[view]();
+  if (view === "verbs") bindVerbFilters();
+  if (view === "topics") document.querySelector("#topic-search").addEventListener("input", event => {
+    topicSearch = event.target.value;
+    document.querySelector("#topic-results").innerHTML = topicResults();
+  });
   showOnly(dashboard);
 }
 
 function navigateDashboard(view) {
   renderDashboard(view);
-  dashboard.querySelector("h1")?.focus({ preventScroll: true });
+  dashboard.querySelector?.("h1")?.focus({ preventScroll: true });
 }
 
 function renderToday() {
+  const count = state.day.date === localDateKey() ? state.day.count : 0;
+  const review = reviewCards().length;
+  const level = state.studyLevel;
+  const courses = COURSES.filter(c => c.level === level);
+  const next = courses.slice().sort((a,b) => state.grammarStats[a.key].total - state.grammarStats[b.key].total)[0];
   const focus = getFocusTense();
-  const firstRun = !state.diagnosed;
-  const title = firstRun ? "Быстрая диагностика" : "Ежедневная практика";
-  const description = firstRun
-    ? "По одному вопросу на каждое из 12 времён. Ответы помогут подобрать повторение."
-    : `8 вопросов на форму и распознавание времени. Сегодня в фокусе ${focus.name}.`;
+  const known = PHRASAL_ENTRIES.filter(c => c.level === level && state.cards[c.id]).length;
+  const total = PHRASAL_ENTRIES.filter(c => c.level === level).length;
   return `
-    <div class="page-intro"><h1 tabindex="-1">Сегодня</h1></div>
-    <section class="daily-panel">
-      <h2>${title}</h2><p>${description}</p>
-      <button class="primary-button" type="button" data-action="start-daily">${firstRun ? "Пройти диагностику" : "Начать практику"}</button>
-    </section>
-    <section class="today-grid">
-      <article class="focus-card">
-        <h2>Повтори ${focus.name}</h2>
-        <p>${focus.use}</p>
-        <button class="secondary-button" type="button" data-action="focus-tense" data-key="${focus.key}">Потренировать время</button>
-      </article>
-      <article class="focus-card">
-        <h2>Выбери тему</h2>
-        <p>Открой правила или начни короткую тренировку по грамматике и лексике.</p>
-        <button class="secondary-button" type="button" data-action="topics">Все темы</button>
-      </article>
-    </section>`;
+    <header class="page-intro heading-row">
+      <h1 tabindex="-1">Сегодня</h1>
+      <div class="switcher" role="group" aria-label="Уровень занятия">
+        ${["A2","B1"].map(l => `<button data-action="study-level" data-key="${l}" aria-pressed="${level===l}">${l}</button>`).join("")}
+      </div>
+    </header>
+    <div class="day-layout">
+      <section class="daily-panel">
+        <p class="eyebrow">${level} · 10 вопросов</p>
+        <h2>${count >= 10 ? "Цель на сегодня выполнена" : "Практика дня"}</h2>
+        <p>4 задания по темам ${level}, 4 фразовых глагола и 2 вопроса на распознавание времён.</p>
+        <button class="primary-button" data-action="start-mix">${count >= 10 ? "Ещё 10 вопросов" : "Начать занятие"}</button>
+      </section>
+      <section class="goal">
+        <h2>Дневная цель</h2>
+        <div class="goal-number">${count} <small>/ 10 ответов</small></div>
+        <progress value="${Math.min(count,10)}" max="10" aria-label="Ответы за сегодня"></progress>
+        <p>Серия в днях: <b>${state.streak}</b></p>
+        <button class="secondary-button" data-action="${review ? "review" : "progress"}">${review ? "Повторить карточки · " + review : "Мой прогресс"}</button>
+      </section>
+    </div>
+    <div class="section-heading heading-row"><h2>Отдельные занятия</h2>
+      <button class="text-button" data-action="topics">Все темы</button></div>
+    <div class="launch-grid">
+      <button data-action="quick-verbs"><small>Лексика · ${level}</small><strong>Фразовые глаголы</strong>
+        <span>Начато ${known} из ${total} карточек</span><b>12 заданий</b></button>
+      <button data-action="start-course" data-key="${next.key}"><small>Следующая тема · ${level}</small><strong>${next.title}</strong>
+        <span>${next.cards[0].text}</span><b>8 заданий</b></button>
+      <button data-action="start-daily"><small>Все уровни</small><strong>${state.diagnosed ? "Повторить времена" : "Диагностика времён"}</strong>
+        <span>${state.diagnosed ? "В фокусе: " + focus.name : "Проверь себя по всем 12 временам"}</span><b>${state.diagnosed ? 8 : 12} заданий</b></button>
+    </div>`;
+}
+
+const topicFilters = ["Все","A2","B1","Времена","Глаголы","Существительные и место","Лексика"];
+let topicFilter = "Все";
+let topicSearch = "";
+
+function setTopicFilter(key) {
+  topicFilter = key;
+  topicSearch = "";
+  renderDashboard("topics");
 }
 
 function renderTopics() {
-  return `
-    <header class="page-intro"><h1 tabindex="-1">Темы</h1></header>
-    <div class="topic-jumps" aria-label="Группы тем">
-      ${TOPIC_GROUPS.map(([name], index) => `<a href="#topic-group-${index}">${name}</a>`).join("")}
+  return `<header class="page-intro"><h1 tabindex="-1">Тренажёры</h1></header>
+    <div class="library-filters search-bar"><input id="topic-search" type="search" aria-label="Поиск по темам" value="${rsEscape(topicSearch)}" placeholder="Найти тему: вопросы, if, артикли…"></div>
+    <div class="switcher wrap" role="group" aria-label="Группы тем">
+      ${topicFilters.map(name => `<button data-action="topic-filter" data-key="${name}" aria-pressed="${topicFilter===name}">${name}</button>`).join("")}
     </div>
-    ${TOPIC_GROUPS.map(([name, topics], index) => `
+    <div id="topic-results">${topicResults()}</div>`;
+}
+
+function topicResults() {
+  const match = (name, text) => (topicFilter === "Все" || topicFilter === name) &&
+    text.toLowerCase().includes(topicSearch.trim().toLowerCase());
+  const courses = COURSES.filter(c => match(c.level, [c.level,c.title,c.rule,...c.cards.map(card=>card.text)].join(" ")));
+  const groups = TOPIC_GROUPS.map(([name,topics]) =>
+    [name, topics.filter(([title,desc]) => match(name, name+" "+title+" "+desc))]).filter(([,topics])=>topics.length);
+  if (!groups.length && !courses.length) return '<p class="quick-note">Тем не найдено. <button class="text-button" data-action="topic-filter" data-key="Все">Сбросить поиск</button></p>';
+  return `${[state.studyLevel, state.studyLevel === "A2" ? "B1" : "A2"].map(level => {
+    const list = courses.filter(c => c.level === level);
+    return list.length ? `<section class="topic-group"><h2>${level} · ${level === "A2" ? "На каждый день" : "Связная речь"}</h2>
+      <div class="course-list">${list.map(c => {
+        const stat = state.grammarStats[c.key];
+        return `<article><div><h3>${c.title}</h3>
+          <details><summary>Правило и пример</summary><p>${c.rule}</p>
+          <p lang="en">${c.cards[0].text.includes("___") ? c.cards[0].text.replace("___",c.cards[0].correct) : c.cards[0].text + " — " + c.cards[0].correct}</p></details></div>
+          <button class="secondary-button" data-action="start-course" data-key="${c.key}" aria-label="Начать: ${c.title}">${stat.total ? "Ещё раз" : "Начать"}</button></article>`;
+      }).join("")}</div></section>` : "";
+  }).join("")}
+  ${groups.map(([name, topics], index) => `
       <section class="topic-group" id="topic-group-${index}">
         <h2>${name}</h2>
         <div class="topic-grid">
@@ -103,9 +156,15 @@ function renderProgress() {
       <article class="stat-card"><span class="stat-number">${accuracyText}</span><span class="stat-label">точность ответов</span></article>
       <article class="stat-card"><span class="stat-number">${learnedCount()}/12</span><span class="stat-label">времён закреплено</span></article>
     </section>
+    <section class="quick-note">
+      <h3>Повторение · A2 и B1</h3>
+      <p>Фразовые глаголы: начато ${PHRASAL_ENTRIES.filter(c => state.cards[c.id]).length} из ${PHRASAL_ENTRIES.length}. Закреплено после трёх верных ответов подряд: ${PHRASAL_ENTRIES.filter(c => state.cards[c.id]?.run >= 3).length}.</p>
+      <p>После ошибки карточка возвращается сразу. После правильного ответа — через 1, 3, 7 и затем 14 дней.</p>
+      ${reviewCards().length ? `<button class="secondary-button" data-action="review">Повторить · ${reviewCards().length}</button>` : "Пока нет карточек на повторение."}
+    </section>
     <div class="section-heading"><h2>По темам</h2></div>
     <ul class="topic-stats">
-      ${TOPIC_GROUPS.flatMap(([, topics]) => topics).filter(([, , , , , stats]) => stats).map(([title, , , , , key]) => {
+      ${[...COURSES.map(c => [c.level + " · " + c.title,null,null,null,null,c.key]), ...TOPIC_GROUPS.flatMap(([, topics]) => topics)].filter(([, , , , , stats]) => stats).map(([title, , , , , key]) => {
         const stat = state.grammarStats[key];
         const description = stat.total ? `${accuracy(stat)}% · ${stat.correct} из ${stat.total}` : "Ещё не тренировались";
         return `<li><strong>${title}</strong><span>${description}</span></li>`;

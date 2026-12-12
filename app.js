@@ -4409,6 +4409,30 @@ document.addEventListener("click", (event) => {
   if (!trigger) return;
   const { action, key, index } = trigger.dataset;
 
+  if (action === "study-level") {
+    state.studyLevel = key;
+    saveState();
+    navigateDashboard("today");
+  }
+  if (action === "start-mix") startLevelMix();
+  if (action === "review") reviewStudyCards();
+  if (action === "retry") retryMistakes();
+  if (action === "start-course") startCourse(key);
+  if (action === "clear-verbs") {
+    Object.assign(pvFilters, {search:"", category:"", level:"", status:"", limit:15});
+    renderPhrasalGuide();
+  }
+  if (action === "more-verbs") {
+    pvFilters.limit += 25;
+    renderPhrasalMatches();
+  }
+  if (action === "quick-verbs") {
+    dashboardView = "verbs";
+    Object.assign(pvFilters, {search:"", category:"", level:state.studyLevel, status:"", mode:"mixed", limit:15});
+    startFilteredPhrasalSession();
+  }
+  if (action === "skip-particle") answerQuestion(-1);
+  if (action === "topic-filter") setTopicFilter(key);
   if (action === "home") navigateDashboard("today");
   if (action === "topics") navigateDashboard("topics");
   if (action === "progress") navigateDashboard("progress");
@@ -4448,6 +4472,9 @@ document.addEventListener("click", (event) => {
 function defaultState() {
   return {
     diagnosed: false,
+    studyLevel: "A2",
+    day: {date: null, count: 0},
+    cards: {},
     totalAnswered: 0,
     totalCorrect: 0,
     sessions: 0,
@@ -4455,6 +4482,7 @@ function defaultState() {
     lastStudyDate: null,
     tenseStats: Object.fromEntries(TENSES.map((tense) => [tense.key, { total: 0, correct: 0, level: 0, dueAt: 0 }])),
     grammarStats: {
+      ...Object.fromEntries(COURSES.map(c => [c.key, {total:0, correct:0}])),
       gerundInfinitive: { total: 0, correct: 0 },
       speechPatterns: { total: 0, correct: 0 },
       articles: { total: 0, correct: 0 },
@@ -5196,7 +5224,7 @@ function adjectiveQuestionFor(item) {
 }
 
 function startSession(type, title, questions) {
-  session = { type, title, questions, index: 0, correct: 0, answered: false, completed: false };
+  session = { type, title, questions, index: 0, correct: 0, answered: false, completed: false, mistakes: [] };
   renderQuiz();
 }
 
@@ -5266,6 +5294,13 @@ function renderQuiz() {
     if (session.answered && index === session.selected && index !== question.correct) stateClass = "incorrect";
     return `<button class="answer ${stateClass}" type="button" data-action="answer" data-index="${index}" ${session.answered ? "disabled" : ""}>${answer}</button>`;
   }).join("");
+  const typed = question.mode === "type" && !session.answered;
+  const entryForm = `<form id="particle-form">
+    <label for="particle">Пропущенные слова</label>
+    <input id="particle" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="32" required pattern=".*\\S.*" placeholder="Одно или несколько слов">
+    <div class="topic-actions"><button class="primary-button">Проверить</button>
+    <button class="secondary-button" type="button" data-action="skip-particle">Не знаю</button></div>
+  </form>`;
   const feedback = session.answered
     ? `<div class="feedback"><strong>${session.selected === question.correct ? "Верно." : "Почти — запомни этот паттерн."}</strong>${question.example ? `<span class="answer-example">${question.example}</span>` : ""}${question.explanation}</div>
        <div class="next-row"><button class="primary-button" type="button" data-action="next">${session.index === session.questions.length - 1 ? "Посмотреть результат" : "Следующий вопрос"}</button></div>`
@@ -5281,20 +5316,25 @@ function renderQuiz() {
         <p class="question-task">${taskText}</p>
         ${isReported ? `<p class="reported-context">${rsEscape(question.context)}</p>` : ""}
         <h2 class="question${isNarrative ? " narrative-story" : ""}">${question.text}</h2>
-        <div class="answers">${answerButtons}</div>
+        ${typed ? entryForm : '<div class="answers">' + answerButtons + '</div>'}
+        ${session.typedError ? `<p class="reported-context">Твой ответ: ${rsEscape(session.typedError)}</p>` : ""}
         ${feedback}
       </article>
     </div>
   `;
   showOnly(quiz);
+  if (typed) document.querySelector("#particle-form").addEventListener("submit", checkParticle);
+  if (session.answered) quiz.querySelector?.(".next-row button")?.focus();
 }
 function answerQuestion(index) {
-  if (!session || session.answered) return;
+  if (!session || session.answered || session.completed) return;
   const question = session.questions[session.index];
   const correct = index === question.correct;
   session.selected = index;
   session.answered = true;
   if (correct) session.correct += 1;
+  else session.mistakes.push(question);
+  trackCard(question, correct);
   if (question.topicKey) {
     recordGrammarAnswer(question.topicKey, correct);
   } else {
@@ -5305,13 +5345,14 @@ function answerQuestion(index) {
 }
 
 function nextQuestion() {
-  if (!session?.answered) return;
+  if (!session?.answered || session.completed) return;
   if (session.index === session.questions.length - 1) {
     session.completed = true;
     finishSession();
     return;
   }
   session.index += 1;
+  session.typedError = "";
   session.answered = false;
   session.selected = null;
   renderQuiz();
@@ -5353,7 +5394,9 @@ function finishSession() {
 
 function renderResult() {
   const score = Math.round((session.correct / session.questions.length) * 100);
-  const message = session.type === "verb-links"
+  const message = ["course","review","mix","retry"].includes(session.type)
+    ? session.mistakes.length ? "Повтори только те вопросы, где возникли трудности." : "Все ответы верны. Можно переходить к следующей теме."
+    : session.type === "verb-links"
     ? "Повтори пары с go on, grow up, stop и remember в памятке и назови разницу своими словами."
     : session.type === "phrasal-verbs"
     ? "В словаре можно найти глагол, сравнить его значения и потренировать выбранные карточки."
@@ -5411,7 +5454,11 @@ function renderResult() {
       <h2>${session.title}</h2>
       <div class="result-score">${session.correct} / ${session.questions.length}</div>
       <p class="result-note">${message}</p>
-      <button class="primary-button" type="button" data-action="progress">К прогрессу</button>
+      <div class="topic-actions result-actions">
+        ${session.mistakes.length ? `<button class="primary-button" data-action="retry">Повторить ошибки · ${session.mistakes.length}</button>` : ""}
+        <button class="secondary-button" data-action="return-dashboard">Вернуться в раздел</button>
+        <button class="text-button" type="button" data-action="progress">К прогрессу</button>
+      </div>
     </article>
   `;
   showOnly(quiz);

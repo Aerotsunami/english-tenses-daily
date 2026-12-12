@@ -1,7 +1,7 @@
 {
-  "name": "Tense Day — английские времена",
+  "name": "Tense Day — английский A2 и B1",
   "short_name": "Tense Day",
-  "description": "Ежедневный тренажёр английских времён с интервальными повторениями.",
+  "description": "Ежедневный тренажёр английского языка A2 и B1 с интервальными повторениями.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#f8f8f3",
@@ -16,4 +16,3 @@
     }
   ]
 }
-

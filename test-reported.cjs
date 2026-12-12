@@ -66,7 +66,7 @@ const reloaded=boot();assert.equal(reloaded.run('state.grammarStats.reportedSpee
 assert.equal(reloaded.run('state.grammarStats.auxiliaries.total'),21);
 for (const [fn,count] of [['startIdentifySession',10],['startGerundSession',16],['startAuxiliarySession',16],['startArticleSession',12],['startQuantitySession',12],['startPlacePrepositionSession',12],['startPhraseSession',14]]) { app.run(`${fn}()`);assert.equal(app.run('session.questions.length'),count);app.run('answerQuestion(session.questions[0].correct)'); }
 assert.equal(app.run('rsEscape(`<img src=x onerror=x>`).includes("<img")'),false);
-assert.deepEqual(scripts, ['reported-speech.js', 'quantity.js', 'prepositions.js', 'narrative-tenses.js', 'verb-links.js', 'phrasal-verbs.js', 'dashboard.js', 'app.js'].map(file => file + '?v=24'));
+assert.deepEqual(scripts, ['reported-speech.js', 'quantity.js', 'prepositions.js', 'narrative-tenses.js', 'verb-links.js', 'verb-bank.js', 'courses.js', 'phrasal-verbs.js', 'study.js', 'dashboard.js', 'app.js'].map(file => file + '?v=25'));
 const sw = fs.readFileSync(path.join(root,'sw.js'),'utf8');
 assert.ok(scripts.every(script => sw.includes('./' + script)));
 
@@ -106,16 +106,47 @@ assert.equal(app.run('VERB_LINK_GROUPS.flat().length'), 24);
 assert.ok(app.nodes.get('#quiz').innerHTML.includes('Выбери форму второго глагола'));
 for (let i = 0; i < 12; i++) app.run('answerQuestion(session.questions[session.index].correct); nextQuestion()');
 
-assert.equal(app.run('PHRASAL_ENTRIES.length'), 104);
-assert.deepEqual(json('filterPhrasalEntries("  TAKE   OFF ", "").map(item => item.meaning)'), ['снять одежду', 'взлететь']);
+assert.equal(app.run('PHRASAL_ENTRIES.length'), 300);
+assert.deepEqual(json('filterPhrasalEntries("  TAKE   OFF ", "").map(item => item.meaning)'), ['снять одежду', 'взлететь', 'быстро стать популярным']);
 assert.equal(app.run('filterPhrasalEntries("взлететь", "Поездки").length'), 1);
 assert.equal(app.run('filterPhrasalEntries("взлететь", "Быт").length'), 0);
-assert.equal(app.run('new Set(PHRASAL_ENTRIES.map(item => item.verb + "|" + item.meaning)).size'), 104);
-app.run('renderPhrasalGuide(); startPhrasalSession(filterPhrasalEntries("take off", ""))');
+assert.equal(app.run('new Set(PHRASAL_ENTRIES.map(item => item.verb + "|" + item.meaning)).size'), 300);
+app.run('pvFilters.search="take off"; renderPhrasalGuide(); startPhrasalSession(filteredVerbs())');
 assert.ok(app.nodes.get('#phrasal-matches').innerHTML.includes('взлететь'));
-assert.equal(app.run('session.questions.length'), 2);
+assert.equal(app.run('session.questions.length'), 3);
 assert.ok(app.run('session.questions.every(question => new Set(question.answers).size === 4 && question.answers.includes("взлететь") && question.answers.includes("снять одежду"))'));
-for (let i = 0; i < 2; i++) app.run('answerQuestion(session.questions[session.index].correct); nextQuestion()');
-assert.deepEqual(JSON.parse(boot().run('JSON.stringify(state.grammarStats.phrasalVerbs)')), { total: 2, correct: 2 });
+for (let i = 0; i < 3; i++) app.run('answerQuestion(session.questions[session.index].correct); nextQuestion()');
+assert.deepEqual(JSON.parse(boot().run('JSON.stringify(state.grammarStats.phrasalVerbs)')), { total: 3, correct: 3 });
 assert.deepEqual(JSON.parse(boot().run('JSON.stringify(state.grammarStats.verbLinks)')), { total: 12, correct: 12 });
-console.log('PASS: navigation, 24 verb patterns, 104 phrasal meanings, old progress, previous modes and v24 cache.');
+console.log('PASS: navigation, 24 verb patterns, 300 phrasal meanings, old progress, previous modes and v25 cache.');
+
+assert.equal(app.run("VERB_COUNT"), 270);
+assert.equal(app.run("new Set(STUDY_CARDS.map(c=>c.id)).size"),396);
+assert.ok(app.run(`COURSES.length === 12 && COURSES.every(c => c.cards.length === 8 &&
+  c.cards.every(item => item.explanation && new Set(courseQuestion(item).answers).size === 3))`));
+for (const mode of ["meaning", "choice", "type"]) {
+  assert.ok(app.run(`PHRASAL_ENTRIES.every(entry => {
+    const q = verbQuestion(entry,"${mode}");
+    return entry.gap.split("___").length === 2 && entry.example.includes(entry.particle) &&
+      new Set(q.answers).size === ("${mode}" === "type" ? 1 : 4) &&
+      q.answers[q.correct] === ("${mode}" === "meaning" ? entry.meaning : entry.particle);
+  })`));
+}
+for(const level of ["A2","B1"]) {
+  app.run(`state.studyLevel="${level}";startLevelMix()`);
+  assert.equal(app.run("session.questions.length"),10);
+  assert.equal(app.run("session.questions.filter(q => q.type==='identify').length"),2);
+  assert.equal(app.run("session.questions.filter(q => q.presentation?.label.startsWith(state.studyLevel)).length"),8);
+  for(let i=0;i<10;i++) app.run("answerQuestion(session.questions[session.index].correct);nextQuestion()");
+}
+app.run("startPhrasalSession(filterPhrasalEntries('взлететь',''),'type');answerQuestion(-1);nextQuestion()");
+assert.equal(app.run("reviewCards().length"),1);
+assert.equal(boot().run("reviewCards().length"),1);
+app.run("retryMistakes()");
+assert.equal(app.run("session.questions.length"),1);
+app.run("document.querySelector('#particle').value='  OFF '");
+app.run("checkParticle({preventDefault(){}});nextQuestion()");
+assert.equal(app.run("session.correct"),1);
+assert.equal(boot().run("reviewCards().length"),0);
+assert.equal(app.run("state.day.count"),boot().run("state.day.count"));
+console.log("PASS: 900 verb variants, 96 level questions, mixed sessions, review, typed input and retry.");
