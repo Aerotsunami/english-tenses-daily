@@ -133,7 +133,7 @@ function topicResults() {
       <div class="course-list">${list.map(c => {
         const stat = state.grammarStats[c.key];
         return `<article><div><h3>${c.title}</h3>
-          <small class="topic-rating">${scoreCaption(topicRating(c.key,stat))}</small>
+          <small class="topic-rating">${scoreCaption(topicRating(c.key,stat))} · 8 из ${c.cards.length} за подход</small>
           <details><summary>Правило и пример</summary><p>${c.rule}</p>
           <p lang="en">${c.cards[0].text.includes("___") ? c.cards[0].text.replace("___",c.cards[0].correct) : c.cards[0].text + " — " + c.cards[0].correct}</p></details></div>
           <button class="secondary-button" data-action="start-course" data-key="${c.key}" aria-label="Начать: ${c.title}">${stat.total ? "Ещё раз" : "Начать"}</button></article>`;

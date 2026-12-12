@@ -19,11 +19,11 @@ function boot() {
 }
 const app=boot();
 const json=code=>JSON.parse(app.run(`JSON.stringify(${code})`));
-assert.equal(app.run('REPORTED_ITEMS.length'),96);
-assert.equal(app.run('new Set(REPORTED_ITEMS.map(x=>x.id)).size'),96);
-for (const group of ['tense','modal','reference','structure']) assert.equal(app.run(`REPORTED_ITEMS.filter(x=>x.group==='${group}').length`),24);
+assert.equal(app.run('REPORTED_ITEMS.length'),192);
+assert.equal(app.run('new Set(REPORTED_ITEMS.map(x=>x.id)).size'),192);
+for (const group of ['tense','modal','reference','structure']) assert.equal(app.run(`REPORTED_ITEMS.filter(x=>x.group==='${group}').length`),48);
 assert.equal(app.run('REPORTED_ITEMS.every(x=>x.answers.length===4 && new Set(x.answers).size===4 && x.changes.length>=2 && x.context && x.instruction)'),true);
-for (const mode of [false,true]) for(let i=0;i<96;i++) {
+for (const mode of [false,true]) for(let i=0;i<192;i++) {
   const q=json(`reportedQuestionFor(REPORTED_ITEMS[${i}],${mode})`);
   const item=json(`REPORTED_ITEMS[${i}]`);
   assert.equal(q.answers.length,4); assert.equal(new Set(q.answers).size,4);
@@ -66,13 +66,13 @@ const reloaded=boot();assert.equal(reloaded.run('state.grammarStats.reportedSpee
 assert.equal(reloaded.run('state.grammarStats.auxiliaries.total'),21);
 for (const [fn,count] of [['startIdentifySession',10],['startGerundSession',16],['startAuxiliarySession',16],['startArticleSession',12],['startQuantitySession',12],['startPlacePrepositionSession',12],['startPhraseSession',14]]) { app.run(`${fn}()`);assert.equal(app.run('session.questions.length'),count);app.run('answerQuestion(session.questions[0].correct)'); }
 assert.equal(app.run('rsEscape(`<img src=x onerror=x>`).includes("<img")'),false);
-assert.deepEqual(scripts, ['reported-speech.js', 'quantity.js', 'prepositions.js', 'narrative-tenses.js', 'verb-links.js', 'verb-bank.js', 'courses.js', 'phrasal-verbs.js', 'writing.js', 'progress.js', 'study.js', 'dashboard.js', 'app.js'].map(file => file + '?v=26'));
+assert.deepEqual(scripts, ['reported-speech.js', 'quantity.js', 'prepositions.js', 'narrative-tenses.js', 'verb-links.js', 'verb-bank.js', 'courses.js', 'phrasal-verbs.js', 'writing.js', 'progress.js', 'study.js', 'dashboard.js', 'extra-practice.js', 'app.js'].map(file => file + '?v=27'));
 const sw = fs.readFileSync(path.join(root,'sw.js'),'utf8');
 assert.ok(scripts.every(script => sw.includes('./' + script)));
 
 const stories = json('NARRATIVE_STORIES');
 const tenses = json('NARRATIVE_TENSES');
-assert.equal(stories.length, 12);
+assert.equal(stories.length, 24);
 for (const [storyIndex, story] of stories.entries()) {
   assert.equal(story.targets.length, 3);
   for (const [tenseIndex, [phrase, explanation]] of story.targets.entries()) {
@@ -102,7 +102,7 @@ assert.deepEqual(JSON.parse(boot().run('JSON.stringify(state.grammarStats.narrat
 app.run('renderVerbLinks(); startVerbLinks()');
 assert.ok(app.nodes.get('#guide').innerHTML.includes('look forward to reading'));
 assert.equal(app.run('session.questions.length'), 12);
-assert.equal(app.run('VERB_LINK_GROUPS.flat().length'), 24);
+assert.equal(app.run('VERB_LINK_GROUPS.flat().length'), 48);
 assert.ok(app.nodes.get('#quiz').innerHTML.includes('Выбери форму второго глагола'));
 for (let i = 0; i < 12; i++) app.run('answerQuestion(session.questions[session.index].correct); nextQuestion()');
 
@@ -118,11 +118,11 @@ assert.ok(app.run('session.questions.every(question => new Set(question.answers)
 for (let i = 0; i < 3; i++) app.run('answerQuestion(session.questions[session.index].correct); nextQuestion()');
 assert.deepEqual(JSON.parse(boot().run('JSON.stringify(state.grammarStats.phrasalVerbs)')), { total: 3, correct: 3 });
 assert.deepEqual(JSON.parse(boot().run('JSON.stringify(state.grammarStats.verbLinks)')), { total: 12, correct: 12 });
-console.log('PASS: navigation, 24 verb patterns, 300 phrasal meanings, old progress, previous modes and v26 cache.');
+console.log('PASS: navigation, 48 verb patterns, 300 phrasal meanings, old progress, previous modes and v27 cache.');
 
 assert.equal(app.run("VERB_COUNT"), 270);
-assert.equal(app.run("new Set(STUDY_CARDS.map(c=>c.id)).size"),396);
-assert.ok(app.run(`COURSES.length === 12 && COURSES.every(c => c.cards.length === 8 &&
+assert.equal(app.run("new Set(STUDY_CARDS.map(c=>c.id)).size"),492);
+assert.ok(app.run(`COURSES.length === 12 && COURSES.every(c => c.cards.length === 16 &&
   c.cards.every(item => item.explanation && new Set(courseQuestion(item).answers).size === 3))`));
 for (const mode of ["meaning", "choice", "type"]) {
   assert.ok(app.run(`PHRASAL_ENTRIES.every(entry => {
@@ -149,12 +149,12 @@ app.run("checkParticle({preventDefault(){}});nextQuestion()");
 assert.equal(app.run("session.correct"),1);
 assert.equal(boot().run("reviewCards().length"),0);
 assert.equal(app.run("state.day.count"),boot().run("state.day.count"));
-console.log("PASS: 900 verb variants, 96 level questions, mixed sessions, review, typed input and retry.");
+console.log("PASS: 900 verb variants, 192 level questions, mixed sessions, review, typed input and retry.");
 
 // Check every writing prompt against the original answer key.
 const practice = boot();
 const exercise = code => practice.run(code);
-assert.equal(exercise("PROMPTS.size"),96);
+assert.equal(exercise("PROMPTS.size"),192);
 for (const mode of ["gap","fix","order","test"]) {
   const questions = JSON.parse(exercise(`JSON.stringify(variedQuestions(COURSES.flatMap(c => c.cards), "${mode}"))`));
   for (const q of questions) {
@@ -170,7 +170,7 @@ for (const mode of ["gap","fix","order","test"]) {
     }
   }
 }
-assert.ok(exercise(`TENSES.every(t => t.questions.length === 6 && t.questions.every((q,i) => {
+assert.ok(exercise(`TENSES.every(t => t.questions.length === 12 && t.questions.every((q,i) => {
   const written = tenseWriteQuestion(t,i);
   return written.example && !/undefined|___/.test(written.example) && !written.presentation.task.includes("undefined");
 }))`));
@@ -198,4 +198,53 @@ exercise(`startCourse("time");for(let i=0;i<8;i++){answerQuestion(-1);nextQuesti
 assert.equal(exercise("state.recent.time.length"),8);
 assert.equal(exercise("weakestTopics(progressTopics())[0].key"),"time");
 assert.ok(practice.nodes.get("#dashboard").innerHTML.includes("Что подтянуть"));
-console.log("PASS: 96 x 4 exercise modes, 72 tense prompts, ordering, normalization, trends, retry isolation and recommendations.");
+console.log("PASS: 192 x 4 exercise modes, 144 tense prompts, ordering, normalization, trends, retry isolation and recommendations.");
+
+// One count per distinct context, independent of exercise format.
+const contexts = JSON.parse(exercise(`JSON.stringify([ 
+  ...COURSES.flatMap(c=>c.cards.map(x=>courseQuestion(x).example)), 
+  ...PHRASE_ITEMS.map(phraseComplete), 
+  ...PHRASAL_ENTRIES.flatMap(e=>[e.example,e.secondGap.replace("___",e.particle)]), 
+  ...TENSES.flatMap(t=>t.questions.map((_,i)=>tenseWriteQuestion(t,i).example).concat(IDENTIFY_ITEMS[t.key].map(x=>x[0]))), 
+  ...ARTICLE_ITEMS.map(articleComplete), 
+  ...[ 
+  ...AUXILIARY_ITEMS, 
+  ...MODAL_ITEMS, 
+  ...ABILITY_ITEMS, 
+  ...ABILITY_NUANCE_ITEMS, 
+  ...ABILITY_FORM_ITEMS, 
+  ...MANAGED_TO_ITEMS].map(e=>(e.text||e.prompt).includes("___")?(e.text||e.prompt).replace("___",e.correct):e.correct), 
+  ...GERUND_INFINITIVE_ITEMS.map(e=>e.example), 
+  ...ADJECTIVE_ENDING_ITEMS.map(e=>e.text.replace("___",e.correct)), 
+  ...[ 
+  ...QUANTITY_ITEMS, 
+  ...PLACE_PREPOSITION_ITEMS].map(e=>e.text.replace("___",e.answer)), 
+  ...VERB_LINK_GROUPS.flat().map(e=>e[0].replace("___",e[1])), 
+  ...REPORTED_ITEMS.map(r=>r.direct), 
+  ...NARRATIVE_STORIES.map(s=>s.text)])`));
+assert.equal(contexts.length,2376);
+assert.equal(new Set(contexts.map(text=>text.trim().toLowerCase())).size,contexts.length);
+assert.ok(contexts.every(s=>!s.includes("undefined") && !s.includes("___") && !s.includes("~")));
+assert.ok(exercise(`PHRASAL_ENTRIES.every(entry=>{
+  delete state.cards[entry.id];
+  const a=verbQuestion(entry,"type");
+  trackCard(a, true);
+  const b=verbQuestion(entry,"type");
+  trackCard(b, false);
+  return a.id===b.id && a.text!==b.text && a.text===verbQuestion(entry,"type").text &&
+    a.answers[0]===entry.particle && b.answers[0]===entry.particle;
+})`));
+assert.ok(exercise(`PHRASE_ITEMS.every(item=>{
+  const q = phraseQuestionFor(item);
+  return new Set(q.answers).size===4 && q.answers[q.correct]===item.form && !q.explanation.includes("undefined");
+})`));
+assert.ok(exercise(`[...AUXILIARY_ITEMS,...MODAL_ITEMS,...ABILITY_ITEMS,...ABILITY_FORM_ITEMS,
+  ...ABILITY_NUANCE_ITEMS,...MANAGED_TO_ITEMS,...ADJECTIVE_ENDING_ITEMS].every(item=>
+    new Set(item.answers).size===4 && item.answers.includes(item.correct))`));
+assert.ok(exercise(`TENSES.every(t=>{
+  startFocusSession(t.key);
+  if(session.questions.length!==6 || IDENTIFY_ITEMS[t.key].length!==9) return false;
+  startIdentifyForTense(t.key);
+  return session.questions.length===3;
+})`));
+console.log("PASS: 2376 distinct contexts, verb rotation, phrase answers, short sessions.");

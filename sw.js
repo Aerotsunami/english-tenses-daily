@@ -1,8 +1,8 @@
-const CACHE = "tense-day-v26";
+const CACHE = "tense-day-v27";
 const ASSETS = [
-  "./", "./index.html", "./styles.css?v=26",
-  "./reported-speech.js?v=26", "./quantity.js?v=26", "./prepositions.js?v=26", "./narrative-tenses.js?v=26",
-  "./verb-links.js?v=26", "./verb-bank.js?v=26", "./courses.js?v=26", "./writing.js?v=26", "./progress.js?v=26", "./study.js?v=26", "./phrasal-verbs.js?v=26", "./dashboard.js?v=26", "./app.js?v=26",
+  "./", "./index.html", "./styles.css?v=27",
+  "./reported-speech.js?v=27", "./quantity.js?v=27", "./prepositions.js?v=27", "./narrative-tenses.js?v=27",
+  "./verb-links.js?v=27", "./verb-bank.js?v=27", "./courses.js?v=27", "./writing.js?v=27", "./progress.js?v=27", "./study.js?v=27", "./phrasal-verbs.js?v=27", "./dashboard.js?v=27", "./extra-practice.js?v=27", "./app.js?v=27",
   "./manifest.webmanifest", "./icon.svg",
 ];
 

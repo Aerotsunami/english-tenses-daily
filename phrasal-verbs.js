@@ -1,8 +1,8 @@
 const PHRASAL_ENTRIES = VERB_BANK.split("\n").map(row => {
-  const [level, category, verb, meaning, gap] = row.split("|");
+  const [level, category, verb, meaning, gap, secondGap] = row.split("|");
   const particle = verb.slice(verb.indexOf(" ") + 1);
   const example = gap.replace("___", particle);
-  return { id: "pv:" + verb + ":" + meaning, category, level, verb, meaning, gap, particle, example };
+  return { id: "pv:" + verb + ":" + meaning, category, level, verb, meaning, gap, secondGap, particle, example };
 });
 const VERB_COUNT = new Set(PHRASAL_ENTRIES.map(item => item.verb)).size;
 const pvFilters = { search: "", category: "", level: "", status: "", mode: "mixed", limit: 15 };
@@ -30,9 +30,9 @@ function renderPhrasalMatches() {
   const entries = filteredVerbs().sort((a,b) => a.verb.localeCompare(b.verb, "en"));
   document.querySelector("#phrasal-count").textContent = `Найдено: ${entries.length} из ${PHRASAL_ENTRIES.length}`;
   document.querySelector("#phrasal-matches").innerHTML = entries.length
-    ? entries.slice(0, pvFilters.limit).map(({ id, level, verb, meaning, gap, particle }) => `
+    ? entries.slice(0, pvFilters.limit).map(({ id, level, verb, meaning, gap, secondGap, particle }) => `
       <li><div><strong lang="en">${verb}</strong><small>${level} · ${cardStatus(id)}</small></div>
-      <p>${meaning}</p><p lang="en">${gap.replace("___", "<b>" + particle + "</b>")}</p></li>`).join("")
+      <p>${meaning}</p><p lang="en">${gap.replace("___", "<b>" + particle + "</b>")}</p><p lang="en">${secondGap.replace("___", "<b>" + particle + "</b>")}</p></li>`).join("")
     : "<li>Нет совпадений. Измени запрос или сбрось фильтры.</li>";
   const start = document.querySelector("#practice-phrasal-filtered");
   start.disabled = !entries.length;
@@ -49,7 +49,7 @@ function verbSelect(key, title) {
 
 function phrasalPage() {
   return `<header class="page-intro"><p class="eyebrow">Phrasal verbs</p><h1 tabindex="-1">Фразовые глаголы</h1>
-    <p>${VERB_COUNT} выражений · ${PHRASAL_ENTRIES.length} значений в контексте</p></header>
+    <p>${VERB_COUNT} выражений · ${PHRASAL_ENTRIES.length} значений · ${PHRASAL_ENTRIES.length * 2} примеров</p></header>
     <div class="filter-panel">
       <div class="library-filters verb-filters">
         <label class="wide">Поиск<input id="phrasal-search" type="search" value="${rsEscape(pvFilters.search)}" placeholder="Например, pick up или забрать"></label>
@@ -84,6 +84,9 @@ function bindVerbFilters() {
 function renderPhrasalGuide() { navigateDashboard("verbs"); }
 
 function verbQuestion(entry, mode) {
+  const variant = state.cards[entry.id]?.variant === 1 ? 0 : 1;
+  const gap = variant ? entry.secondGap : entry.gap;
+  const example = gap.replace("___", entry.particle);
   const meaning = mode === "meaning";
   const right = meaning ? entry.meaning : entry.particle;
   const alternatives = meaning
@@ -96,10 +99,10 @@ function verbQuestion(entry, mode) {
   const task = meaning ? `Что здесь означает «${entry.verb}»?` :
     (mode === "type" ? "Впиши" : "Выбери") + " пропущенную часть выражения: " + entry.meaning;
   return {
-    id: entry.id, mode, type: "phrasal-verbs", topicKey: "phrasalVerbs",
+    id: entry.id, variant, mode, type: "phrasal-verbs", topicKey: "phrasalVerbs",
     presentation: { task, label: entry.level + " · Phrasal verbs", className: "phrase-mode" },
-    text: `<span lang="en">${meaning ? entry.example : entry.gap}</span>`,
-    answers, correct: answers.indexOf(right), example: meaning ? "" : entry.example,
+    text: `<span lang="en">${meaning ? example : gap}</span>`,
+    answers, correct: answers.indexOf(right), example: meaning ? "" : example,
     explanation: `<b lang="en">${entry.verb}</b> — ${entry.meaning}.`,
   };
 }

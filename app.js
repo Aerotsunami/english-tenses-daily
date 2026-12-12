@@ -483,7 +483,7 @@ const IDENTIFY_ITEMS = {
   "future-perfect-continuous": [
     ["By May, I'll have been living here for a year.", "К будущей точке накопится год длительности: will have been living."],
     ["At noon, they will have been driving for five hours.", "К полудню процесс будет длиться уже пять часов."],
-    ["How long will you have been working here by December?", "Вопрос о длительности к будущей точке построен в Future Perfect Continuous."],
+    ["How long will you have been managing the store by December?", "Вопрос о длительности к будущей точке построен в Future Perfect Continuous."],
   ],
 };
 
@@ -1288,7 +1288,7 @@ const PHRASE_ITEMS = [
     "category": "Люди и эмоции",
     "base": "turn down",
     "meaning": "отклонить предложение",
-    "text": "She ___ the job offer.",
+    "text": "She ___ the job offer because of the long commute.",
     "form": "turned down",
     "tenseKey": "past-simple"
   },
@@ -4396,6 +4396,7 @@ const ADJECTIVE_ENDING_ITEMS = [
 
 const STORAGE_KEY = "tense-day-progress-v1";
 const DAY = 24 * 60 * 60 * 1000;
+expandPractice();
 let state = loadState();
 let session = null;
 
@@ -5052,7 +5053,7 @@ function startIdentifyForTense(key) {
   const tense = TENSES.find((item) => item.key === key);
   if (!tense) return;
   const questions = IDENTIFY_ITEMS[key].map((_, index) => identifyQuestionFor(tense, index));
-  startSession("identify-focus", `Распознаём: ${tense.name}`, shuffle(questions));
+  startSession("identify-focus", `Распознаём: ${tense.name}`, shuffle(questions).slice(0,3));
 }
 
 function startGerundSession() {
@@ -5071,7 +5072,7 @@ function phraseRule(item) {
 }
 
 function phraseQuestionFor(item) {
-  const distractors = shuffle(PHRASE_ITEMS.filter((entry) => entry.category === item.category && entry !== item))
+  const distractors = shuffle(PHRASE_ITEMS.filter((entry) => entry.category === item.category && entry.base !== item.base && entry.form !== item.form))
     .filter((entry, index, all) => all.findIndex((candidate) => candidate.form === entry.form) === index)
     .slice(0, 3);
   const options = shuffle([
@@ -5151,11 +5152,12 @@ function modalQuestionFor(item) {
   const options = shuffle(item.answers);
   return {
     type: "modal-build",
+    ...(item.prompt.includes("___") ? {presentation: {task:"Вставь подходящую форму",label:"Модальные глаголы",className:"auxiliary-mode"}} : {}),
     topicKey: "auxiliaries",
     text: item.prompt,
     answers: options,
     correct: options.indexOf(item.correct),
-    example: item.correct,
+    example: item.prompt.includes("___") ? item.prompt.replace("___",item.correct) : item.correct,
     explanation: `<span class="aux-explanation">${item.explanation}</span>`,
   };
 }
@@ -5175,7 +5177,7 @@ function startAuxiliarySession() {
 function startFocusSession(key) {
   const tense = TENSES.find((item) => item.key === key);
   if (!tense) return;
-  const questions = shuffle(tense.questions.map((_,i) => i)).map((i,n) =>
+  const questions = shuffle(tense.questions.map((_,i) => i)).slice(0,6).map((i,n) =>
     n % 2 === 0 ? tenseWriteQuestion(tense,i) : questionFor(tense,i));
   startSession("focus", `Фокус: ${tense.name}`, questions);
 }

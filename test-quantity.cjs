@@ -16,11 +16,11 @@ function boot() {
 
 const app = boot();
 const json = code => JSON.parse(app.run(`JSON.stringify(${code})`));
-assert.equal(app.run('QUANTITY_ITEMS.length'), 40);
-assert.equal(app.run('new Set(QUANTITY_ITEMS.map(item => item.id)).size'), 40);
-for (const group of ['large', 'small', 'need', 'zero']) assert.equal(app.run(`QUANTITY_ITEMS.filter(item => item.group === '${group}').length`), 10);
+assert.equal(app.run('QUANTITY_ITEMS.length'), 80);
+assert.equal(app.run('new Set(QUANTITY_ITEMS.map(item => item.id)).size'), 80);
+for (const group of ['large', 'small', 'need', 'zero']) assert.equal(app.run(`QUANTITY_ITEMS.filter(item => item.group === '${group}').length`), 20);
 assert.equal(app.run('QUANTITY_ITEMS.every(item => item.answers.length === 4 && new Set(item.answers).size === 4 && item.text.includes("___") && item.explanation)'), true);
-for (let i = 0; i < 40; i += 1) {
+for (let i = 0; i < 80; i += 1) {
   const question = json(`quantityQuestionFor(QUANTITY_ITEMS[${i}])`);
   const item = json(`QUANTITY_ITEMS[${i}]`);
   assert.equal(question.answers[question.correct], item.answer);
@@ -42,4 +42,4 @@ for (const phrase of ['many, (a) few', 'a few friends', 'few friends', 'too many
 app.run('startQuantitySession()');
 for (let i = 0; i < 12; i += 1) { app.run('answerQuestion(session.questions[session.index].correct)'); app.run('nextQuestion()'); }
 assert.deepEqual(json('state.grammarStats.quantity'), { total: 12, correct: 12 });
-console.log('PASS: 40 quantity examples, 200 balanced sessions, answer mappings, guide and progress.');
+console.log('PASS: 80 quantity examples, 200 balanced sessions, answer mappings, guide and progress.');

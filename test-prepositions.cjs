@@ -17,11 +17,11 @@ function boot() {
 const app = boot();
 const json = code => JSON.parse(app.run(`JSON.stringify(${code})`));
 const groups = ['inside', 'area', 'point', 'activity', 'nearby', 'beside'];
-assert.equal(app.run('PLACE_PREPOSITION_ITEMS.length'), 60);
-assert.equal(app.run('new Set(PLACE_PREPOSITION_ITEMS.map(item => item.id)).size'), 60);
-for (const group of groups) assert.equal(app.run(`PLACE_PREPOSITION_ITEMS.filter(item => item.group === '${group}').length`), 10);
+assert.equal(app.run('PLACE_PREPOSITION_ITEMS.length'), 120);
+assert.equal(app.run('new Set(PLACE_PREPOSITION_ITEMS.map(item => item.id)).size'), 120);
+for (const group of groups) assert.equal(app.run(`PLACE_PREPOSITION_ITEMS.filter(item => item.group === '${group}').length`), 20);
 assert.equal(app.run('PLACE_PREPOSITION_ITEMS.every(item => ["in", "at", NEAR_OR_CLOSE, "next to"].includes(item.answer) && item.text.includes("___") && item.explanation)'), true);
-for (let index = 0; index < 60; index += 1) {
+for (let index = 0; index < 120; index += 1) {
   const question = json(`placeQuestionFor(PLACE_PREPOSITION_ITEMS[${index}])`);
   const item = json(`PLACE_PREPOSITION_ITEMS[${index}]`);
   assert.equal(question.answers.length, 2);
@@ -48,4 +48,4 @@ for (const phrase of ['in the room', 'at the entrance', 'at the restaurant', 'in
 app.run('startPlacePrepositionSession()');
 for (let index = 0; index < 12; index += 1) { app.run('answerQuestion(session.questions[session.index].correct)'); app.run('nextQuestion()'); }
 assert.deepEqual(json('state.grammarStats.placePrepositions'), { total: 12, correct: 12 });
-console.log('PASS: 60 preposition examples, 200 balanced sessions, guide, mappings and progress.');
+console.log('PASS: 120 preposition examples, 200 balanced sessions, guide, mappings and progress.');

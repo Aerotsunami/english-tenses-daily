@@ -17,7 +17,7 @@ const VERB_LINK_GROUPS = [
     ["We put off ___ a decision until Friday.", "making", "to make", "Put off doing означает «отложить действие»."],
     ["We hope ___ Spanish this year.", "to learn", "learning", "После hope обычно ставим to + начальную форму глагола."],
     ["They agreed ___ the venue together.", "to book", "booking", "Agree to do означает «согласиться что-то сделать»."],
-    ["I'm used to ___ early.", "getting up", "get up", "Be used to + -ing означает «быть привычным к чему-то». Здесь to — предлог."],
+    ["I'm used to ___ before my children wake up.", "getting up", "get up", "Be used to + -ing означает «быть привычным к чему-то». Здесь to — предлог."],
     ["Maya ended up ___ from home.", "working", "to work", "End up doing описывает то, что в итоге получилось."],
   ],
   [

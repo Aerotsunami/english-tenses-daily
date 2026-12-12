@@ -27,7 +27,7 @@ function trackCard(question, correct) {
   if (!question.id || !["phrasal-verbs", "course"].includes(question.type)) return;
   const previous = state.cards[question.id];
   const run = correct ? Math.min((previous?.run || 0) + 1, 4) : 0;
-  state.cards[question.id] = {run, due: Date.now() + [0,1,3,7,14][run] * DAY};
+  state.cards[question.id] = {run, variant: question.variant, due: Date.now() + [0,1,3,7,14][run] * DAY};
 }
 
 function reviewCards() {

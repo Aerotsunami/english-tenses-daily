@@ -162,7 +162,7 @@ function reportedQuestionFor(item, recognizeRule = false) {
     "structure-still-true": "Почему после said сохранилось настоящее lives?",
     "structure-general-truth": "Почему сохранилось настоящее orbits?",
     "structure-same-context": "Почему сохранились here и today?",
-  }[item.id] || ({ tense: "Как изменена форма основного глагола?", modal: "Что произошло с модальной конструкцией?", reference: "Как изменились местоимения или слова времени/места?" }[item.group]);
+  }[item.ruleKey === item.id ? item.id : ""] || ({ structure: "Какое правило передачи высказывания здесь показано?", tense: "Как изменена форма основного глагола?", modal: "Что произошло с модальной конструкцией?", reference: "Как изменились местоимения или слова времени/места?" }[item.group]);
   const candidates = recognizeRule
     ? [item.rule, ...shuffle(rulePool.map(entry => entry.rule)).slice(0, 3)]
     : item.answers;

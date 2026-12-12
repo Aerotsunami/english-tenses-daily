@@ -121,7 +121,7 @@ function narrativeQuestionFor(story, tenseIndex, identifyRole) {
 }
 
 function startNarrativeSession() {
-  const questions = shuffle(NARRATIVE_STORIES).map((story, index) =>
+  const questions = shuffle(NARRATIVE_STORIES).slice(0,12).map((story, index) =>
     narrativeQuestionFor(story, index % NARRATIVE_TENSES.length, Math.floor(index / NARRATIVE_TENSES.length) % 2 === 1)
   );
   startSession("narrative-tenses", "Времена в рассказе", shuffle(questions));
